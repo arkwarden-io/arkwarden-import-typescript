@@ -1,0 +1,267 @@
+// Copyright 2026 Gabriel Ignat
+// SPDX-License-Identifier: Apache-2.0
+
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import { describe, it } from "node:test";
+import {
+  BinaryNotFound,
+  CouldNotRun,
+  createClient,
+  findBinary,
+  InvalidOutput,
+  UnexpectedExit,
+  UnsupportedContract,
+  type ClientConfig,
+} from "../src/index.js";
+import { DOCUMENTS, document, posix, Stub, VERSION_JSON, type EnvOptions } from "./helpers.js";
+
+const make = (stub: Stub, options: EnvOptions = {}, config: ClientConfig = {}) =>
+  createClient("aws", { binary: stub.path, env: stub.env(options), ...config });
+
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+describe("results and exit codes", posix, () => {
+  for (const [code, outcome] of [[0, "ok"], [1, "incomplete"], [3, "partial"], [143, "interrupted"]] as const) {
+    it(`import returns a typed report for exit ${code}`, async () => {
+      const stub = new Stub();
+      const result = await make(stub, { stdout: document("report/full.json"), exit: code }).import({ regions: ["eu-west-2"], out: "infra", allowPartial: true });
+      assert.equal(result.outcome, outcome);
+      assert.equal(result.exitCode, code);
+      assert.equal(result.report?.schema_version, 1);
+      assert.deepEqual(result.argv, ["import", "aws", "--regions=eu-west-2", "--out=infra", "--allow-partial=true", "--format=json"]);
+    });
+  }
+
+  it("runs the version check once, then the command", async () => {
+    const stub = new Stub();
+    const client = make(stub, { stdout: document("report/sample.json") });
+    await client.import({ regions: ["eu-west-2"] });
+    await client.import();
+    assert.deepEqual(stub.calls().map((c) => c[0]), ["version", "import", "import"]);
+  });
+
+  it("throws CouldNotRun with what the command said when it exits 2", async () => {
+    const stub = new Stub();
+    await assert.rejects(make(stub, { stderr: "no credentials found\n", exit: 2 }).import(), (err: CouldNotRun) => {
+      assert.ok(err instanceof CouldNotRun);
+      assert.equal(err.exitCode, 2);
+      assert.match(err.stderr, /no credentials found/);
+      assert.deepEqual(err.argv.slice(0, 2), ["import", "aws"]);
+      return true;
+    });
+  });
+
+  it("throws for an exit code the command does not have", async () => {
+    const stub = new Stub();
+    await assert.rejects(make(stub, { stdout: document("report/full.json"), exit: 9 }).import(), UnexpectedExit);
+    await assert.rejects(make(stub, { stdout: document("report/full.json"), exit: 4 }).import(), UnexpectedExit); // drift's
+  });
+
+  it("throws when the output is not the document", async () => {
+    const stub = new Stub();
+    await assert.rejects(make(stub, { stdout: "Importing...\n" }).import(), (err: Error) => err instanceof InvalidOutput && /not JSON/.test(err.message));
+    await assert.rejects(make(stub, { stdout: '{"schema_version": 1}' }).import(), InvalidOutput);
+  });
+
+  it("allows an interrupted import to have no report", async () => {
+    const result = await make(new Stub(), { stdout: "", exit: 130 }).import();
+    assert.equal(result.outcome, "interrupted");
+    assert.equal(result.report, undefined);
+  });
+
+  it("reads the report file when stdout has none", async () => {
+    const stub = new Stub();
+    const work = mkdtempSync(join(tmpdir(), "ak-cwd-"));
+    mkdirSync(join(work, "infra", "_reports"), { recursive: true });
+    writeFileSync(join(work, "infra", "_reports", "report.json"), document("report/sample.json"));
+    const result = await make(stub, { stdout: "" }, { cwd: work }).import({ out: "infra" });
+    assert.ok(result.report);
+  });
+
+  it("tells drift from a rejected edit, and never reads 1 as drift", async () => {
+    for (const [code, outcome] of [[0, "ok"], [4, "drift"], [5, "rejected"]] as const) {
+      const result = await make(new Stub(), { stdout: document("drift/full.json"), exit: code }).drift({ detailedExitcode: true, out: "infra" });
+      assert.equal(result.outcome, outcome);
+      assert.ok(result.drift);
+    }
+    await assert.rejects(make(new Stub(), { stdout: document("drift/full.json"), exit: 1 }).drift(), UnexpectedExit);
+  });
+
+  it("verify returns one entry for each root", async () => {
+    const result = await make(new Stub(), { stdout: document("verify/sample.json"), exit: 1 }).verify({ out: "infra" });
+    assert.equal(result.outcome, "incomplete");
+    assert.deepEqual(result.roots?.map((r) => r.path), ["aws/1/eu-west-2", "aws/eu-west-2"]);
+  });
+
+  it("report reads an output directory", async () => {
+    const stub = new Stub();
+    const result = await make(stub, { stdout: document("report/full.json") }).report({ out: "infra" });
+    assert.equal(result.report.exit_code, 3);
+    assert.deepEqual(stub.calls().at(-1), ["report", "--out=infra", "--format=json"]);
+  });
+
+  it("export returns the document the schema names, inventory by default", async () => {
+    const stub = new Stub();
+    const client = make(stub, { stdout: document("inventory/full.json") });
+    const result = await client.export({ schema: "inventory", out: "infra" });
+    assert.equal(result.kind, "inventory");
+    assert.deepEqual(stub.calls().at(-1), ["export", "--schema=inventory", "--out=infra"]);
+    await client.export();
+    assert.deepEqual(stub.calls().at(-1), ["export", "--schema=inventory"]);
+  });
+
+  it("discover opens no picker and reads the selection file", async () => {
+    const stub = new Stub();
+    const work = mkdtempSync(join(tmpdir(), "ak-cwd-"));
+    const extra = { STUB_WRITE: join(DOCUMENTS, "selection", "edited.yaml"), STUB_WRITE_TO: join(work, "selection.yaml") };
+    const result = await make(stub, { stdout: '{"discovered": 3}', extra }, { cwd: work }).discover({ regions: ["eu-west-2"] });
+    assert.deepEqual(result.summary, { discovered: 3 });
+    assert.equal(result.selection?.version, 1);
+    assert.equal(result.selectionPath, join(work, "selection.yaml"));
+    assert.deepEqual(stub.calls().at(-1), ["discover", "aws", "--pick=false", "--regions=eu-west-2", "--format=json"]);
+  });
+
+  it("run and command are the generic way", async () => {
+    const stub = new Stub();
+    const client = make(stub, { stdout: "hello\n", exit: 1 });
+    assert.equal((await client.run(["services"])).stdout, "hello\n");
+    assert.equal((await client.command("discover aws", { regions: ["x"] })).outcome, "incomplete");
+    assert.deepEqual(stub.calls().at(-1), ["discover", "aws", "--regions=x"]);
+  });
+
+  it("checks the options before anything runs", async () => {
+    const stub = new Stub();
+    // @ts-expect-error not an option of `import aws`
+    await assert.rejects(make(stub).import({ regionz: ["x"] }), TypeError);
+    assert.deepEqual(stub.calls(), []);
+  });
+
+  it("has a sync twin of each command", () => {
+    const stub = new Stub();
+    const client = make(stub, { stdout: document("report/full.json"), exit: 3, stderr: "log\n" }, { onStderr: (l) => lines.push(l) });
+    const lines: string[] = [];
+    const result = client.importSync({ regions: ["eu-west-2"] });
+    assert.equal(result.outcome, "partial");
+    assert.deepEqual(lines, ["log"]);
+    assert.equal(client.versionSync().contract, 1);
+    assert.throws(() => make(new Stub(), { exit: 2 }).importSync(), CouldNotRun);
+  });
+});
+
+describe("the contract", posix, () => {
+  it("refuses a binary with another contract before it runs a command", async () => {
+    const stub = new Stub();
+    await assert.rejects(make(stub, { stdout: document("report/full.json"), version: { ...VERSION_JSON, contract: 2 } }).import(), UnsupportedContract);
+    assert.deepEqual(stub.calls(), [["version"]]);
+  });
+
+  it("can be told not to check", async () => {
+    const stub = new Stub();
+    const result = await make(stub, { stdout: document("report/sample.json"), version: { ...VERSION_JSON, contract: 9 } }, { checkContract: false }).import();
+    assert.ok(result.report);
+    assert.ok(!stub.calls().some((c) => c[0] === "version"));
+  });
+
+  it("returns what the binary says about itself", async () => {
+    const info = await make(new Stub()).version();
+    assert.equal(info.version, "v0.1.0");
+    assert.deepEqual(info.cloud, ["aws"]);
+  });
+
+  it("refuses a program that is not the binary", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "ak-fake-"));
+    const fake = join(dir, "fake");
+    writeFileSync(fake, "#!/bin/sh\necho hello\n", { mode: 0o755 });
+    await assert.rejects(createClient("aws", { binary: fake }).version(), InvalidOutput);
+  });
+});
+
+describe("finding the binary", posix, () => {
+  it("looks in the order the docs say", () => {
+    const stub = new Stub();
+    assert.equal(findBinary("aws", { binary: "/x/y" }), "/x/y");
+    assert.equal(findBinary("aws", { env: { ARKWARDEN_IMPORT_BINARY: stub.path } }), stub.path);
+    assert.equal(findBinary("aws", { env: { PATH: stub.work } }), stub.path);
+  });
+
+  it("ignores empty and relative PATH entries, which point into the working directory", () => {
+    const stub = new Stub();
+    const here = process.cwd();
+    try {
+      process.chdir(stub.work);
+      assert.throws(() => findBinary("google", { env: { PATH: `.${delimiter}${delimiter}` } }), BinaryNotFound);
+    } finally {
+      process.chdir(here);
+    }
+  });
+
+  it("says what to install when there is none", async () => {
+    const empty = mkdtempSync(join(tmpdir(), "ak-empty-"));
+    assert.throws(() => findBinary("google", { env: { PATH: empty } }), (err: Error) => err instanceof BinaryNotFound && /npm install @arkwarden\/import-google/.test(err.message));
+    await assert.rejects(createClient("aws", { binary: join(empty, "missing") }).version(), BinaryNotFound);
+  });
+});
+
+describe("the environment, stderr and time", posix, () => {
+  it("streams stderr line by line while the command runs", async () => {
+    const stub = new Stub();
+    const lines: string[] = [];
+    const client = make(stub, { stdout: document("report/sample.json"), stderr: "one\ntwo\nthree\n", extra: { STUB_SLEEP: "4" } }, { onStderr: (l) => lines.push(l) });
+    const result = await client.import();
+    assert.deepEqual(lines, ["one", "two", "three"]);
+    assert.equal(result.stderr, "one\ntwo\nthree\n");
+  });
+
+  it("stops a command that takes too long", async () => {
+    const stub = new Stub();
+    const pidfile = join(stub.work, "pid");
+    const started = Date.now();
+    await assert.rejects(make(stub, { stdout: document("report/sample.json"), extra: { STUB_SLEEP: "600", STUB_PIDFILE: pidfile } }, { timeout: 500 }).import(), /timed out/);
+    assert.ok(Date.now() - started < 8000);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.ok(!alive(Number(readFileSync(pidfile, "utf8"))));
+  });
+
+  it("stops a command when it is aborted", async () => {
+    const stub = new Stub();
+    const pidfile = join(stub.work, "pid");
+    const controller = new AbortController();
+    const pending = make(stub, { stdout: document("report/sample.json"), extra: { STUB_SLEEP: "600", STUB_PIDFILE: pidfile } }, { signal: controller.signal }).import();
+    for (let i = 0; i < 100 && !existsSync(pidfile); i++) await new Promise((r) => setTimeout(r, 50));
+    controller.abort();
+    await assert.rejects(pending, /aborted/);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.ok(!alive(Number(readFileSync(pidfile, "utf8"))));
+  });
+
+  it("gives the binary this process's environment plus what is given", async () => {
+    const stub = new Stub();
+    writeFileSync(join(stub.work, "arkwarden-import"), '#!/bin/sh\nif [ "$1" = version ]; then cat "$STUB_VERSION"; else echo "$AWS_PROFILE $EXTRA"; fi\n');
+    process.env["AWS_PROFILE"] = "from-parent";
+    try {
+      const client = createClient("aws", { binary: stub.path, env: { STUB_VERSION: stub.env()["STUB_VERSION"], EXTRA: "x" } });
+      assert.equal((await client.run(["services"])).stdout.trim(), "from-parent x");
+    } finally {
+      delete process.env["AWS_PROFILE"];
+    }
+  });
+});
+
+describe("the process around the binary", posix, () => {
+  it("passes nothing through stdin", async () => {
+    const stub = new Stub();
+    writeFileSync(join(stub.work, "arkwarden-import"), '#!/bin/sh\nif [ "$1" = version ]; then cat "$STUB_VERSION"; else cat; echo done; fi\n');
+    const client = createClient("aws", { binary: stub.path, env: { STUB_VERSION: stub.env()["STUB_VERSION"] } });
+    assert.equal((await client.run(["x"])).stdout, "done\n");
+  });
+});

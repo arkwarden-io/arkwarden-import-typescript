@@ -1,0 +1,293 @@
+name: release
+
+# Builds the npm packages of one ArkWarden Import release and publishes them to npm.
+#
+# Manual only. It takes the tag of a release of arkwarden-io/arkwarden-import that has been published
+# and checked, repackages that release's signed archives (nothing is compiled here), tests the result
+# on every platform it has a binary for, and then, unless dry_run is set, publishes: the platform
+# packages first, then the packages that list them, then the types, then the client. A published
+# version can't be replaced, so a failed run is run again, not given another version; versions that
+# are already there are skipped.
+#
+# With dry_run (the default) it does everything but publish: the packages are built, checked
+# (npm publish --dry-run) and installed and run on Linux (glibc and musl), macOS and Windows, and
+# are kept as the `packages` artifact.
+#
+# Published with `npm publish --provenance` from the environment `npm`, under the @arkwarden scope
+# (the scope must exist on npm, with this repository as the trusted publisher of each package:
+# @arkwarden/import, @arkwarden/import-types, and @arkwarden/import-aws, -azure, -google with the six
+# platform packages each: @arkwarden/import-<cloud>-<os>-<cpu>, workflow release.yml, environment `npm`).
+# npm can only add a trusted publisher to a package that exists, so the very first publish of a
+# package needs the NPM_TOKEN secret of the environment `npm`; delete it afterwards.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The ArkWarden Import release to package, such as v0.1.0 or v0.1.0-rc.1"
+        required: true
+        type: string
+      dry_run:
+        description: "Build, check and test everything, publish nothing"
+        required: true
+        default: true
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Download the release's archives and check them: the cosign signature of the checksum file, each archive
+  # against it, and each archive's build provenance. Nothing leaves this job unverified.
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Check the tag is a version this repository publishes
+        id: version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]] || { echo "::error::not a release tag: $TAG"; exit 1; }
+          echo "version=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Download and verify the archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.version }}
+        run: python scripts/fetch_release.py --version "$TAG" --out work/archives
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archives
+          path: work/archives
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  # Build every package. This job holds no publish capability (no id-token, no environment, no
+  # token): whatever runs here, the dependency tree included, can only hand over files, which the
+  # jobs that publish check against the checksums computed here.
+  build:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      sums_sha256: ${{ steps.sums.outputs.sums_sha256 }}
+    env:
+      TAG: ${{ needs.fetch.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archives
+          path: work/archives
+      - run: npm ci --ignore-scripts
+      - name: Put the release's version in every package
+        run: python scripts/set_version.py "$TAG"
+      - name: Test, with this version
+        run: |
+          python scripts/generate.py --check
+          npm test
+      - name: Binary npm packages, from the release archives
+        run: python scripts/build_npm.py --version "$TAG" --archives work/archives --out dist/npm
+      - name: Types and client
+        run: npm pack --workspace @arkwarden/import-types --workspace @arkwarden/import --ignore-scripts --pack-destination dist/npm
+      - name: List the packages
+        run: ls dist/npm
+      - name: Checksums
+        id: sums
+        run: |
+          (cd dist && sha256sum -- npm/* > SHA256SUMS)
+          echo "sums_sha256=$(sha256sum dist/SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  # Install the packages and run the binary, on the systems it is published for. The packages come
+  # from the artifact, not from an index; only their dependencies (pydantic ...) do.
+  smoke:
+    needs: [fetch, build]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-latest, windows-11-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      - name: npm, for each cloud
+        shell: bash
+        run: |
+          for cloud in aws azure google; do
+            python scripts/smoke.py --tarballs dist/npm --cloud "$cloud"
+          done
+
+  # The same on musl: the one Linux binary runs on glibc and on musl, because it is static.
+  smoke-musl:
+    needs: [fetch, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    container: node:24-alpine
+    steps:
+      - name: Python, git and the tools the scripts use
+        run: apk add --no-cache python3 py3-pip git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      - run: |
+          for cloud in aws azure google; do
+            python3 scripts/smoke.py --tarballs dist/npm --cloud "$cloud"
+          done
+
+  # What can be checked without publishing: the manifests npm would publish.
+  dry-run:
+    needs: [build, smoke, smoke-musl]
+    if: inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      - name: Verify the packages are the ones that were built
+        env:
+          EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
+        run: |
+          set -euo pipefail
+          cd dist
+          echo "${EXPECTED_SUMS_SHA256}  SHA256SUMS" | sha256sum --check --strict
+          sha256sum --check --strict SHA256SUMS
+      - name: npm publish --dry-run, for each package
+        run: |
+          set -euo pipefail
+          for tarball in dist/npm/*.tgz; do
+            npm publish "$tarball" --dry-run --access public --ignore-scripts --tag dry-run
+          done
+
+  # Everything below holds the publish capability, so it runs nothing from the repository or its
+  # dependencies: it checks the files against the checksums `build` made, and uploads them.
+  publish-npm:
+    needs: [fetch, build, smoke, smoke-musl]
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Protected environment: main only. NPM_TOKEN (first publish of a package only) lives here, and
+    # the npm trusted publishers require this environment.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # npm OIDC trusted publishing AND the provenance attestation
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Assert npm supports trusted publishing
+        run: |
+          set -euo pipefail
+          have="$(npm --version)"
+          if [ "$(printf '%s\n' 11.5.1 "$have" | sort -V | head -n1)" != "11.5.1" ]; then
+            echo "::error::npm $have is too old for OIDC trusted publishing (need >= 11.5.1)"
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      - name: Verify the packages are the ones that were built
+        env:
+          EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
+        run: |
+          set -euo pipefail
+          cd dist
+          echo "${EXPECTED_SUMS_SHA256}  SHA256SUMS" | sha256sum --check --strict
+          sha256sum --check --strict SHA256SUMS
+      # BOOTSTRAP ONLY: a trusted publisher can only be added to a package that exists, so the very first
+      # publish of each needs a token. Written only when the secret is set, because an EMPTY
+      # NODE_AUTH_TOKEN is still a value and would stop npm using OIDC.
+      - name: Use NPM_TOKEN when it is set
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            echo "::add-mask::$NPM_TOKEN"
+            echo "NODE_AUTH_TOKEN=$NPM_TOKEN" >> "$GITHUB_ENV"
+          fi
+      # The platform packages first, then the packages that list them, then the types, then the client.
+      # A release candidate goes to the `next` tag and never becomes `latest`.
+      - name: Publish, with provenance
+        env:
+          VERSION_TAG: ${{ needs.fetch.outputs.version }}
+        run: |
+          set -euo pipefail
+          dist_tag=latest
+          case "$VERSION_TAG" in *-*) dist_tag=next ;; esac
+          publish() {
+            local tarball="$1" name ver
+            name="$(tar -xzOf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
+            ver="$(tar -xzOf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+            if [ "$(npm view "${name}@${ver}" version 2>/dev/null || true)" = "$ver" ]; then
+              echo "already published: ${name}@${ver}"
+              return
+            fi
+            npm publish "$tarball" --provenance --access public --ignore-scripts --tag "$dist_tag"
+          }
+          cd dist/npm
+          # npm names the tarball of @arkwarden/import-aws arkwarden-import-aws-<version>.tgz
+          for t in arkwarden-import-*-linux-* arkwarden-import-*-darwin-* arkwarden-import-*-win32-*; do publish "$t"; done
+          for t in arkwarden-import-aws-[0-9]* arkwarden-import-azure-[0-9]* arkwarden-import-google-[0-9]*; do publish "$t"; done
+          publish arkwarden-import-types-*.tgz
+          publish arkwarden-import-[0-9]*.tgz

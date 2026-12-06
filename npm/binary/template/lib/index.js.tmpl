@@ -1,0 +1,44 @@
+// Copyright 2026 Gabriel Ignat
+// SPDX-License-Identifier: Apache-2.0
+"use strict";
+
+// Finds the ArkWarden Import binary of the @CLOUD@ build that npm installed for this platform.
+// It is in a package of its own (@arkwarden/import-@CLOUD@-<os>-<cpu>), which npm installs only
+// where its "os" and "cpu" match. Nothing is downloaded and nothing is sent anywhere.
+
+const fs = require("node:fs");
+
+const CLOUD = "@CLOUD@";
+const RELEASE = "@TAG@";
+
+/** The name of the package that holds the binary for this platform. */
+function platformPackage() {
+  return `@arkwarden/import-${CLOUD}-${process.platform}-${process.arch}`;
+}
+
+/** The path of the `arkwarden-import` binary for this platform. Throws if there is none. */
+function binaryPath() {
+  const name = platformPackage();
+  const exe = process.platform === "win32" ? "arkwarden-import.exe" : "arkwarden-import";
+  let path;
+  try {
+    path = require.resolve(`${name}/bin/${exe}`);
+  } catch (err) {
+    throw new Error(
+      `${name} is not installed. npm installs it as an optional dependency of @arkwarden/import-${CLOUD} ` +
+        `for ${process.platform}/${process.arch}; it is missing if the install ran with --no-optional, ` +
+        `or if the lockfile was written on another system and installed without it (run npm install again). ` +
+        `Release ${RELEASE} has binaries for linux, darwin and win32, x64 and arm64.`,
+      { cause: err },
+    );
+  }
+  // npm packs every file without its executable bit unless it is listed in "bin".
+  try {
+    fs.accessSync(path, fs.constants.X_OK);
+  } catch {
+    if (process.platform !== "win32") fs.chmodSync(path, 0o755);
+  }
+  return path;
+}
+
+module.exports = { CLOUD, RELEASE, binaryPath, platformPackage };

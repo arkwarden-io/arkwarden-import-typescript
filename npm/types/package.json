@@ -1,0 +1,29 @@
+{
+  "name": "@arkwarden/import-types",
+  "version": "0.1.0",
+  "description": "TypeScript types and validators for the JSON documents ArkWarden Import writes",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/arkwarden-io/arkwarden-import-typescript.git", "directory": "npm/types" },
+  "homepage": "https://github.com/arkwarden-io/arkwarden-import-typescript#readme",
+  "keywords": ["arkwarden", "terraform", "opentofu", "json-schema", "types"],
+  "type": "module",
+  "sideEffects": false,
+  "engines": { "node": ">=22" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "LICENSE", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test \"dist-test/test/*.test.js\""
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "yaml": "2.9.1"
+  },
+  "publishConfig": { "access": "public", "provenance": true }
+}

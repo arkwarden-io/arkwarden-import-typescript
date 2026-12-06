@@ -1,0 +1,16 @@
+# @arkwarden/import-@CLOUD@
+
+[ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import), the @CLOUD@ build: it turns existing cloud resources into Terraform or OpenTofu configuration that plans with no changes. This package is the `arkwarden-import` command of release @TAG@, unchanged, for Linux, macOS and Windows on x64 and arm64.
+
+```sh
+npx @arkwarden/import-@CLOUD@ discover @CLOUD@
+npm install --save-dev @arkwarden/import-@CLOUD@
+```
+
+To run it from code and get the documents back typed, use [`@arkwarden/import`](https://www.npmjs.com/package/@arkwarden/import), which finds this package.
+
+The binary is in one package for each platform (`@arkwarden/import-@CLOUD@-linux-x64` and so on), which npm installs as optional dependencies, only where they fit. Nothing is downloaded when you install, and nothing is sent anywhere when you run it.
+
+## Licence
+
+The binary is AGPL-3.0-only, with MPL-2.0 data and an Apache-2.0 file inside, as in the release archive: see `LICENSE`, `NOTICE` and `LICENSES/`. `SOURCE.txt` says where the source of this release is.

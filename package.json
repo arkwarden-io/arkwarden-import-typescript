@@ -1,0 +1,19 @@
+{
+  "name": "arkwarden-import-typescript",
+  "private": true,
+  "description": "Tools for building the ArkWarden Import npm packages: the generators, the tests and the packaging scripts",
+  "license": "Apache-2.0",
+  "type": "module",
+  "workspaces": ["npm/types", "npm/client"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm run build && npm test --workspaces",
+    "typecheck": "npm run build -w @arkwarden/import-types && npm run typecheck --workspaces"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "json-schema-to-typescript": "16.0.0",
+    "typescript": "5.9.3"
+  }
+}

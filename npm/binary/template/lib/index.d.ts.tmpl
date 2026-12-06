@@ -1,0 +1,11 @@
+// Copyright 2026 Gabriel Ignat
+// SPDX-License-Identifier: Apache-2.0
+
+/** The cloud this build is for. */
+export declare const CLOUD: "@CLOUD@";
+/** The release of ArkWarden Import the binary is from, such as `v0.1.0`. */
+export declare const RELEASE: string;
+/** The name of the package that holds the binary for this platform. */
+export declare function platformPackage(): string;
+/** The path of the `arkwarden-import` binary for this platform. Throws if there is none. */
+export declare function binaryPath(): string;

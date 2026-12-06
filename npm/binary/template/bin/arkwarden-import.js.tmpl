@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// Copyright 2026 Gabriel Ignat
+// SPDX-License-Identifier: Apache-2.0
+"use strict";
+
+// Runs the ArkWarden Import binary with the arguments it was given. Its exit code is ours, and a
+// signal that ends it ends us the same way, so a script sees what the binary did.
+
+const { spawn } = require("node:child_process");
+const { binaryPath } = require("../lib/index.js");
+
+let binary;
+try {
+  binary = binaryPath();
+} catch (err) {
+  console.error(`arkwarden-import: ${err.message}`);
+  process.exit(2);
+}
+
+const child = spawn(binary, process.argv.slice(2), { stdio: "inherit" });
+
+// A terminal sends Ctrl-C to the whole process group, so the binary has the SIGINT already;
+// forwarding it again would be a second one. Without a terminal, `kill -INT` reaches only us.
+const forwarded = ["SIGTERM", "SIGHUP"];
+if (!process.stdin.isTTY) forwarded.push("SIGINT");
+for (const signal of forwarded) {
+  process.on(signal, () => child.kill(signal));
+}
+if (process.stdin.isTTY) process.on("SIGINT", () => {});
+
+child.on("error", (err) => {
+  console.error(`arkwarden-import: cannot run ${binary}: ${err.message}`);
+  process.exit(2);
+});
+
+child.on("exit", (code, signal) => {
+  if (signal) {
+    for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.removeAllListeners(s);
+    process.kill(process.pid, signal);
+    return;
+  }
+  process.exit(code ?? 2);
+});

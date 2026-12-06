@@ -1,0 +1,3 @@
+# What the packaging tests and the lint of the scripts need, pinned: pip install -r requirements-dev.txt
+pytest==9.2.0
+ruff==0.17.6
