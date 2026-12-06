@@ -583,6 +583,7 @@ export interface McpOptions {
 
 /** The flags of `arkwarden-import pick`. */
 export interface PickOptions {
+  ownerKeys?: string[];
   selection?: string;
   verbose?: boolean;
 }
@@ -1182,6 +1183,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     verbose: ["verbose", "bool"],
   },
   "pick": {
+    ownerKeys: ["owner-keys", "stringSlice"],
     selection: ["selection", "string"],
     verbose: ["verbose", "bool"],
   },

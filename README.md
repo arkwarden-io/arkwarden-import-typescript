@@ -1,6 +1,8 @@
 # ArkWarden Import for Node
 
-[ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) as npm packages under the `@arkwarden` scope: the signed release binary in npm packages, and a typed client that runs it and reads what it writes. This repository has no product logic. It builds the packages from a release, and generates the types from that release's JSON Schemas and command contract. The Python packages are built in [arkwarden-import-python](https://github.com/arkwarden-io/arkwarden-import-python).
+**Not published yet.** The packages below are not on npm today, so `npm install` and `npx` will not find them. They are published after the first ArkWarden Import release is built into them. Until then, download the binary from the [ArkWarden Import releases](https://github.com/arkwarden-io/arkwarden-import/releases).
+
+[ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) as npm packages (planned under the `@arkwarden` scope): the signed release binary in npm packages, and a typed client that runs it and reads what it writes. This repository has no product logic. It builds the packages from a release, and generates the types from that release's JSON Schemas and command contract. The Python packages are built in [arkwarden-import-python](https://github.com/arkwarden-io/arkwarden-import-python).
 
 | Layer | npm | Licence |
 |---|---|---|
