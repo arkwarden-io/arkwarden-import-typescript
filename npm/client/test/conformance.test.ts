@@ -29,6 +29,12 @@ const CONFORMANCE = join(ROOT, "conformance");
 const cases: Case[] = JSON.parse(readFileSync(join(CONFORMANCE, "cases.json"), "utf8")).cases;
 const binary = process.env["ARKWARDEN_IMPORT_BINARY"];
 
+// Run the binary as it runs outside CI: in GitHub Actions it names the run in each document.
+// node --test runs each test file in its own process, so this touches no other file.
+for (const name of Object.keys(process.env)) {
+  if (name === "CI" || name.startsWith("GITHUB_")) delete process.env[name];
+}
+
 const prepare = (c: Case): string => {
   const dir = mkdtempSync(join(tmpdir(), "ak-conf-"));
   if (c.fixture) cpSync(join(CONFORMANCE, "fixtures", c.fixture), dir, { recursive: true });
