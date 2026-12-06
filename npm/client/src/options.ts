@@ -63,6 +63,7 @@ export interface AwsOptions {
   untrustedRoots?: boolean;
   verbose?: boolean;
   where?: string[];
+  withDependencies?: boolean;
 }
 
 /** The flags of `arkwarden-import azure`. */
@@ -114,6 +115,7 @@ export interface AzureOptions {
   untrustedRoots?: boolean;
   verbose?: boolean;
   where?: string[];
+  withDependencies?: boolean;
 }
 
 /** The flags of `arkwarden-import bootstrap`. */
@@ -189,6 +191,7 @@ export interface DiscoverAwsOptions {
   untrustedRoots?: boolean;
   verbose?: boolean;
   where?: string[];
+  withDependencies?: boolean;
 }
 
 /** The flags of `arkwarden-import discover azure`. */
@@ -241,6 +244,7 @@ export interface DiscoverAzureOptions {
   untrustedRoots?: boolean;
   verbose?: boolean;
   where?: string[];
+  withDependencies?: boolean;
 }
 
 /** The flags of `arkwarden-import discover google`. */
@@ -294,6 +298,7 @@ export interface DiscoverGoogleOptions {
   untrustedRoots?: boolean;
   verbose?: boolean;
   where?: string[];
+  withDependencies?: boolean;
 }
 
 /** The flags of `arkwarden-import drift`. */
@@ -403,6 +408,7 @@ export interface GoogleOptions {
   untrustedRoots?: boolean;
   verbose?: boolean;
   where?: string[];
+  withDependencies?: boolean;
 }
 
 /** The flags of `arkwarden-import import aws`. */
@@ -461,6 +467,7 @@ export interface ImportAwsOptions {
   untrustedRoots?: boolean;
   verbose?: boolean;
   where?: string[];
+  withDependencies?: boolean;
 }
 
 /** The flags of `arkwarden-import import azure`. */
@@ -512,6 +519,7 @@ export interface ImportAzureOptions {
   untrustedRoots?: boolean;
   verbose?: boolean;
   where?: string[];
+  withDependencies?: boolean;
 }
 
 /** The flags of `arkwarden-import import google`. */
@@ -564,6 +572,7 @@ export interface ImportGoogleOptions {
   untrustedRoots?: boolean;
   verbose?: boolean;
   where?: string[];
+  withDependencies?: boolean;
 }
 
 /** The flags of `arkwarden-import mcp`. */
@@ -683,6 +692,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
     where: ["where", "stringArray"],
+    withDependencies: ["with-dependencies", "bool"],
   },
   "azure": {
     all: ["all", "bool"],
@@ -732,6 +742,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
     where: ["where", "stringArray"],
+    withDependencies: ["with-dependencies", "bool"],
   },
   "bootstrap": {
     config: ["config", "string"],
@@ -801,6 +812,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
     where: ["where", "stringArray"],
+    withDependencies: ["with-dependencies", "bool"],
   },
   "discover azure": {
     all: ["all", "bool"],
@@ -851,6 +863,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
     where: ["where", "stringArray"],
+    withDependencies: ["with-dependencies", "bool"],
   },
   "discover google": {
     all: ["all", "bool"],
@@ -902,6 +915,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
     where: ["where", "stringArray"],
+    withDependencies: ["with-dependencies", "bool"],
   },
   "drift": {
     accept: ["accept", "rule"],
@@ -1003,6 +1017,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
     where: ["where", "stringArray"],
+    withDependencies: ["with-dependencies", "bool"],
   },
   "import aws": {
     accounts: ["accounts", "stringSlice"],
@@ -1059,6 +1074,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
     where: ["where", "stringArray"],
+    withDependencies: ["with-dependencies", "bool"],
   },
   "import azure": {
     all: ["all", "bool"],
@@ -1108,6 +1124,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
     where: ["where", "stringArray"],
+    withDependencies: ["with-dependencies", "bool"],
   },
   "import google": {
     all: ["all", "bool"],
@@ -1158,6 +1175,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
     where: ["where", "stringArray"],
+    withDependencies: ["with-dependencies", "bool"],
   },
   "mcp": {
     root: ["root", "string"],
