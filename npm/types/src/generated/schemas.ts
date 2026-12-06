@@ -2126,6 +2126,11 @@ export const SCHEMAS: Record<string, object> = {
               "cloud"
             ]
           },
+          "owned_by": {
+            "description": "Who owns the resource, as its tags say (owner is what manages it); absent when they say none, or when the tag was dropped.",
+            "type": "string",
+            "minLength": 1
+          },
           "findings": {
             "$ref": "#/$defs/resource_findings"
           }
@@ -3409,6 +3414,19 @@ export const SCHEMAS: Record<string, object> = {
                 "value": {
                   "type": "string"
                 }
+              }
+            }
+          },
+          "owner": {
+            "description": "Who owns the resource, as its tags say, as OCSF's owner (a user) with a name. Absent when they say none, or when the tag was dropped.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/text"
               }
             }
           },

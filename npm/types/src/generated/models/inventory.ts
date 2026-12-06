@@ -44,6 +44,10 @@ export interface Resource {
     | "cloudformation"
     | "other_tool"
     | "cloud";
+  /**
+   * Who owns the resource, as its tags say (owner is what manages it); absent when they say none, or when the tag was dropped.
+   */
+  owned_by?: string;
   findings?: ResourceFindings;
 }
 /**

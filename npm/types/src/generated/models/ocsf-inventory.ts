@@ -78,6 +78,12 @@ export interface ResourceDetails {
     name: Text;
     value: string;
   }[];
+  /**
+   * Who owns the resource, as its tags say, as OCSF's owner (a user) with a name. Absent when they say none, or when the tag was dropped.
+   */
+  owner?: {
+    name: Text;
+  };
   iac?: IacSource;
 }
 export interface IacSource {
