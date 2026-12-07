@@ -47,6 +47,9 @@ export const SCHEMAS: Record<string, object> = {
           "$ref": "#/$defs/unused_module"
         }
       },
+      "match": {
+        "$ref": "#/$defs/match"
+      },
       "types": {
         "type": "array",
         "items": {
@@ -241,6 +244,53 @@ export const SCHEMAS: Record<string, object> = {
             "type": "string"
           },
           "latest": {
+            "type": "string"
+          }
+        }
+      },
+      "match": {
+        "description": "What --match took from an existing Terraform repository: the aspects of how its team writes Terraform that the roots match, and those they keep as arkwarden-import writes them, each with the reason. Omitted without --match.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dir"
+        ],
+        "properties": {
+          "dir": {
+            "type": "string"
+          },
+          "matched": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/match_item"
+            }
+          },
+          "unmatched": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/match_item"
+            }
+          }
+        }
+      },
+      "match_item": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "aspect",
+          "detail"
+        ],
+        "properties": {
+          "aspect": {
+            "enum": [
+              "required_version",
+              "provider",
+              "module",
+              "layout",
+              "labels"
+            ]
+          },
+          "detail": {
             "type": "string"
           }
         }
@@ -1430,7 +1480,7 @@ export const SCHEMAS: Record<string, object> = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/verify-v1.schema.json",
     "title": "arkwarden-import verify results, version 1",
-    "description": "What arkwarden-import verify writes into _reports/verify.json, and prints with --format json: one entry for each root it checked, in the roots' order (for a root that environments share, one for each environment it planned), with the checks of the verification gate, what the scanners found, or why the root couldn't be checked. The document is an array and has no schema_version: its version is the name of this file. A root that couldn't be checked has an error and an empty checks array, never null; a run with no result is an empty array.",
+    "description": "What arkwarden-import verify writes into _reports/verify.json, and prints with --format json: one entry for each root it checked, in the roots' order (for a root that environments share, one for each environment it planned), with the checks of the verification gate, the changes its plan has besides importing, what the scanners found, or why the root couldn't be checked. The document is an array and has no schema_version: its version is the name of this file. A root that couldn't be checked has an error and an empty checks array, never null; a run with no result is an empty array.",
     "type": "array",
     "items": {
       "$ref": "#/$defs/root"
@@ -1454,6 +1504,12 @@ export const SCHEMAS: Record<string, object> = {
             "type": "array",
             "items": {
               "$ref": "#/$defs/check"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/change"
             }
           },
           "findings": {
@@ -1504,6 +1560,38 @@ export const SCHEMAS: Record<string, object> = {
               "not_run",
               "tool_missing"
             ]
+          }
+        }
+      },
+      "change": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address",
+          "actions"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "create",
+                "read",
+                "update",
+                "delete",
+                "no-op",
+                "forget"
+              ]
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

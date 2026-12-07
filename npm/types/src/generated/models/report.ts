@@ -16,6 +16,7 @@ export interface Report {
   provider: Provider;
   modules?: ModuleVersion[];
   unused_modules?: UnusedModule[];
+  match?: Match;
   types: TypeCount[];
   directories: Directory[];
   skipped?: Skipped[];
@@ -60,6 +61,18 @@ export interface UnusedModule {
   source: string;
   version: string;
   accepts: string;
+}
+/**
+ * What --match took from an existing Terraform repository: the aspects of how its team writes Terraform that the roots match, and those they keep as arkwarden-import writes them, each with the reason. Omitted without --match.
+ */
+export interface Match {
+  dir: string;
+  matched?: MatchItem[];
+  unmatched?: MatchItem[];
+}
+export interface MatchItem {
+  aspect: "required_version" | "provider" | "module" | "layout" | "labels";
+  detail: string;
 }
 export interface TypeCount {
   type: string;

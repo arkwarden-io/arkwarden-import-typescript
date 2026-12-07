@@ -35,6 +35,7 @@ export interface AwsOptions {
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
+  match?: string;
   mergeEnvironments?: boolean;
   modules?: string;
   organization?: boolean;
@@ -91,6 +92,7 @@ export interface AzureOptions {
   listTimeout?: string;
   managedState?: string[];
   managementGroup?: string;
+  match?: string;
   mergeEnvironments?: boolean;
   modules?: string;
   out?: string;
@@ -162,6 +164,7 @@ export interface DiscoverAwsOptions {
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
+  match?: string;
   mergeEnvironments?: boolean;
   modules?: string;
   organization?: boolean;
@@ -219,6 +222,7 @@ export interface DiscoverAzureOptions {
   listTimeout?: string;
   managedState?: string[];
   managementGroup?: string;
+  match?: string;
   mergeEnvironments?: boolean;
   modules?: string;
   out?: string;
@@ -272,6 +276,7 @@ export interface DiscoverGoogleOptions {
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
+  match?: string;
   mergeEnvironments?: boolean;
   modules?: string;
   organization?: string;
@@ -383,6 +388,7 @@ export interface GoogleOptions {
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
+  match?: string;
   mergeEnvironments?: boolean;
   modules?: string;
   organization?: string;
@@ -439,6 +445,7 @@ export interface ImportAwsOptions {
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
+  match?: string;
   mergeEnvironments?: boolean;
   modules?: string;
   organization?: boolean;
@@ -495,6 +502,7 @@ export interface ImportAzureOptions {
   listTimeout?: string;
   managedState?: string[];
   managementGroup?: string;
+  match?: string;
   mergeEnvironments?: boolean;
   modules?: string;
   out?: string;
@@ -547,6 +555,7 @@ export interface ImportGoogleOptions {
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
+  match?: string;
   mergeEnvironments?: boolean;
   modules?: string;
   organization?: string;
@@ -613,7 +622,9 @@ export interface VerifyOptions {
   out?: string;
   parallel?: number;
   policy?: string[];
+  root?: string[];
   terraformPath?: string;
+  untrustedRoots?: boolean;
   verbose?: boolean;
 }
 
@@ -665,6 +676,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
+    match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
     modules: ["modules", "string"],
     organization: ["organization", "bool"],
@@ -719,6 +731,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     managementGroup: ["management-group", "string"],
+    match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
     modules: ["modules", "string"],
     out: ["out", "string"],
@@ -784,6 +797,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
+    match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
     modules: ["modules", "string"],
     organization: ["organization", "bool"],
@@ -839,6 +853,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     managementGroup: ["management-group", "string"],
+    match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
     modules: ["modules", "string"],
     out: ["out", "string"],
@@ -890,6 +905,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
+    match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
     modules: ["modules", "string"],
     organization: ["organization", "string"],
@@ -993,6 +1009,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
+    match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
     modules: ["modules", "string"],
     organization: ["organization", "string"],
@@ -1047,6 +1064,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
+    match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
     modules: ["modules", "string"],
     organization: ["organization", "bool"],
@@ -1101,6 +1119,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     managementGroup: ["management-group", "string"],
+    match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
     modules: ["modules", "string"],
     out: ["out", "string"],
@@ -1151,6 +1170,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
+    match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
     modules: ["modules", "string"],
     organization: ["organization", "string"],
@@ -1207,7 +1227,9 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     out: ["out", "string"],
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
+    root: ["root", "stringArray"],
     terraformPath: ["terraform-path", "string"],
+    untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
   },
   "version": {
