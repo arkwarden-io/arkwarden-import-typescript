@@ -42,7 +42,7 @@ describe("documents of the release", () => {
     });
   }
 
-  assert.equal(valid.length, 26);
+  assert.equal(valid.length, 27);
   for (const [kind, file] of valid) {
     it(`reads, validates and writes ${kind}/${file.split("/").pop()}`, () => {
       const text = readFileSync(file, "utf8");
