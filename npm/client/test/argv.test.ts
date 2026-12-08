@@ -28,6 +28,15 @@ describe("arguments", () => {
     assert.deepEqual(build("import aws", { id: ["a,b"] }), ["import", "aws", "--id=a,b"]);
   });
 
+  it("takes the --match, --with-dependencies and --app options of the importer", () => {
+    assert.deepEqual(build("import aws", { match: "tag:app=web", withDependencies: true }), [
+      "import", "aws", "--match=tag:app=web", "--with-dependencies=true",
+    ]);
+    assert.deepEqual(build("discover aws", { app: ["web", "api"], appDependents: true }), [
+      "discover", "aws", "--app=web", "--app=api", "--app-dependents=true",
+    ]);
+  });
+
   it("refuses an option the command doesn't have", () => {
     assert.throws(() => build("import aws", { regionz: ["x"] }), /no option "regionz"/);
     assert.throws(() => build("verify", { regions: ["x"] }), /no option "regions"/);
