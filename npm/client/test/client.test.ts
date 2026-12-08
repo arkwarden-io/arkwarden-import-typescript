@@ -38,6 +38,7 @@ describe("results and exit codes", posix, () => {
       assert.equal(result.outcome, outcome);
       assert.equal(result.exitCode, code);
       assert.equal(result.report?.schema_version, 1);
+      assert.deepEqual(result.report?.names?.clouds.map((c) => c.cloud), ["aws"]);
       assert.deepEqual(result.argv, ["import", "aws", "--regions=eu-west-2", "--out=infra", "--allow-partial=true", "--format=json"]);
     });
   }

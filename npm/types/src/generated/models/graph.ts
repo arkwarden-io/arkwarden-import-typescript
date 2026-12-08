@@ -6,10 +6,15 @@
 export type Uuid = string;
 export type Timestamp = string;
 export type Node = {
-  kind: "resource" | "module";
+  kind: "resource" | "module" | "principal";
+  /**
+   * What kind of principal a principal node is. An account is a whole cloud account or project as a principal (another AWS account a trust policy names); public is anyone, signed in or not.
+   */
+  principal?:
+    "account" | "role" | "user" | "group" | "service_account" | "domain" | "public" | "other";
   type?: string;
   id?: string;
-  account: string;
+  account?: string;
   region?: string;
   environment?: string;
   address?: string;
@@ -26,10 +31,13 @@ export type Node1 =
     }
   | {
       kind?: "module";
+    }
+  | {
+      kind?: "principal";
     };
 
 /**
- * What arkwarden-import export writes of how the imported resources fit together: a node for each imported resource, named as the inventory names it, and for each module call, named by its registry source alone; an edge for each reference the generated configuration writes between them. A node may also have the environment of its root, from the importer's environments, the address of the resource or module call (module.<name>), and the root it was generated in, as a path relative to the output directory, which redaction.addresses says were left as they are, hashed or dropped. No names, attributes or values.
+ * What arkwarden-import export writes of how the imported resources fit together: a node for each imported resource, named as the inventory names it, and for each module call, named by its registry source alone; an edge for each reference the generated configuration writes between them. A node may also have the environment of its root, from the importer's environments, the address of the resource or module call (module.<name>), and the root it was generated in, as a path relative to the output directory, which redaction.addresses says were left as they are, hashed or dropped. No names, attributes or values. A producer that knows who can reach what (ArkWarden Graph; arkwarden-import export itself writes none) may add principal nodes, a principal named by its category and ID alone, and access edges (can_assume, can_read, can_write), each with the code of why it exists and how it was learned.
  */
 export interface Graph {
   schema: "arkwarden-import/graph/v1";
@@ -48,6 +56,50 @@ export interface Component {
 export interface Edge {
   from: Index;
   to: Index;
+  /**
+   * What the edge says. Left out, it is a reference in the configuration. can_assume, can_read and can_write run from the principal (or the resource acting as one) to what it may assume, read or write.
+   */
+  kind?: "reference" | "can_assume" | "can_read" | "can_write";
+  /**
+   * Why an access edge exists, as the producer's code for the policy, binding or assignment behind it.
+   */
+  basis?:
+    | "trust_policy"
+    | "trust_policy_cross_account"
+    | "trust_policy_account"
+    | "trust_policy_condition"
+    | "trust_policy_deny"
+    | "trust_policy_wildcard"
+    | "iam_lens"
+    | "iam_lens_condition"
+    | "iam_lens_public"
+    | "iam_lens_public_condition"
+    | "iam_lens_cross_account"
+    | "iam_lens_unknown_account"
+    | "iam_lens_account"
+    | "iam_lens_partial"
+    | "gcp_iam_binding"
+    | "gcp_iam_binding_inherited"
+    | "gcp_iam_token"
+    | "gcp_iam_token_inherited"
+    | "gcp_iam_act_as"
+    | "gcp_iam_act_as_inherited"
+    | "gcp_iam_condition"
+    | "gcp_iam_public"
+    | "gcp_iam_group"
+    | "gcp_iam_deny"
+    | "azure_rbac_assignment"
+    | "azure_rbac_inherited"
+    | "azure_rbac_assign_identity"
+    | "azure_rbac_assign_identity_inherited"
+    | "azure_rbac_condition"
+    | "azure_rbac_group"
+    | "azure_rbac_deny"
+    | "azure_rbac_wildcard";
+  /**
+   * How an access edge was learned: observed in a source, computed from read data, or inferred.
+   */
+  confidence?: "observed" | "computed" | "inferred";
 }
 export interface Redaction {
   ids_hashed: boolean;

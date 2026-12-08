@@ -42,7 +42,7 @@ describe("documents of the release", () => {
     });
   }
 
-  assert.equal(valid.length, 26);
+  assert.equal(valid.length, 27);
   for (const [kind, file] of valid) {
     it(`reads, validates and writes ${kind}/${file.split("/").pop()}`, () => {
       const text = readFileSync(file, "utf8");
@@ -91,5 +91,46 @@ describe("reading and writing", () => {
     assert.equal(info.contract, 1);
     assert.deepEqual(info.cloud, ["aws"]);
     assert.throws(() => parseVersionInfo({ version: "v0.1.0" }));
+  });
+});
+
+describe("names and naming", () => {
+  const read = (kind: Kind, ...path: string[]) => readFileSync(join(DOCUMENTS, kind, ...path), "utf8");
+
+  it("reads the names section of a report", () => {
+    const names = parse("report", read("report", "full.json")).names;
+    assert.ok(names);
+    assert.equal(names.pattern, "{workload}-{env}");
+    assert.deepEqual(names.presets, ["azure-caf"]);
+    assert.deepEqual(names.clouds[0], {
+      cloud: "aws",
+      imported: 2,
+      judged: 1,
+      not_judged: 1,
+      convention_judged: 2,
+      convention_not_judged: 0,
+    });
+    assert.equal(names.invalid[0]?.address, "aws_s3_bucket.logs");
+    assert.match(names.off_convention[0]?.problem ?? "", /^doesn't follow the convention/);
+  });
+
+  it("reads a report without names as having none", () => {
+    assert.equal(parse("report", read("report", "empty.json")).names, undefined);
+  });
+
+  it("reads the naming block of a selection file", () => {
+    const naming = parse("selection", read("selection", "full.yaml")).naming;
+    assert.ok(naming);
+    assert.equal(naming.pattern, "{abbr}-{workload}-{env}-{region}-{instance}");
+    assert.deepEqual(naming.preset, ["azure-caf"]);
+    assert.deepEqual(naming.env, ["dev", "prod"]);
+    assert.deepEqual(naming.regions, { uksouth: "uks" });
+    assert.deepEqual(naming.exempt, ["azurerm_resource_group.legacy_*"]);
+  });
+
+  it("rejects a null list in the names section, strictly and when reading", () => {
+    const text = readFileSync(join(DOCUMENTS, "invalid", "report-null-names-list.json"), "utf8");
+    assert.throws(() => validate("report", text), (e: unknown) => e instanceof DocumentError && e.errors.some((l) => l.includes("names")));
+    assert.throws(() => parse("report", text), DocumentError);
   });
 });
