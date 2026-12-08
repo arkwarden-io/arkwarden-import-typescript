@@ -168,6 +168,9 @@ export const SCHEMAS: Record<string, object> = {
           "$ref": "#/$defs/finding"
         }
       },
+      "names": {
+        "$ref": "#/$defs/names"
+      },
       "exit_code": {
         "enum": [
           0,
@@ -1112,6 +1115,169 @@ export const SCHEMAS: Record<string, object> = {
           }
         }
       },
+      "names": {
+        "description": "The cloud names of what was imported: those the vendor's published rule for their type would refuse today, and, where the selection file sets a naming convention, those off it, with counts of the names judged and not judged. Report only: nothing is renamed and the generated Terraform is unchanged. Names are read from the plan the verification gate runs, so judging them makes no cloud request. Absent from a report an earlier release wrote.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "clouds",
+          "invalid",
+          "off_convention"
+        ],
+        "properties": {
+          "pattern": {
+            "description": "The team's pattern, from the selection file's naming key, if it sets one; the convention counts and off_convention are about it.",
+            "type": "string"
+          },
+          "presets": {
+            "description": "The presets of the naming key, when it sets no pattern.",
+            "type": "array",
+            "items": {
+              "enum": [
+                "azure-caf",
+                "google-blueprint"
+              ]
+            }
+          },
+          "clouds": {
+            "description": "For each cloud with imported azurerm_, google_ or aws_ resources.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name_cloud"
+            }
+          },
+          "invalid": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/invalid_name"
+            }
+          },
+          "off_convention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/off_convention_name"
+            }
+          }
+        }
+      },
+      "name_cloud": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cloud",
+          "imported",
+          "judged",
+          "not_judged",
+          "convention_judged",
+          "convention_not_judged"
+        ],
+        "properties": {
+          "cloud": {
+            "enum": [
+              "azure",
+              "google",
+              "aws"
+            ]
+          },
+          "imported": {
+            "description": "Imported resources of the cloud's types.",
+            "$ref": "#/$defs/count"
+          },
+          "judged": {
+            "description": "Names checked against the vendor's rule for their type.",
+            "$ref": "#/$defs/count"
+          },
+          "not_judged": {
+            "description": "Names not checked: the vendor publishes no rule that can be checked for the type (an AWS resource named by its Name tag, a rule stated only in words), the plan didn't show the name, or the resource is exempt.",
+            "$ref": "#/$defs/count"
+          },
+          "convention_judged": {
+            "description": "Names checked against the team's convention; 0 without one.",
+            "$ref": "#/$defs/count"
+          },
+          "convention_not_judged": {
+            "description": "Names the convention couldn't judge: no abbreviation for {abbr} or the preset, a name the plan didn't show, an exempt resource, or a name too long for a convention; 0 without one.",
+            "$ref": "#/$defs/count"
+          }
+        }
+      },
+      "invalid_name": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "root",
+          "address",
+          "type",
+          "id",
+          "name",
+          "reasons"
+        ],
+        "properties": {
+          "root": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "name": {
+            "description": "The cloud name, cut at 256 characters.",
+            "type": "string"
+          },
+          "reasons": {
+            "description": "Why the cloud would refuse it: its length, characters, or a prefix or suffix the vendor reserves.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "off_convention_name": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "root",
+          "address",
+          "type",
+          "id",
+          "name",
+          "problem"
+        ],
+        "properties": {
+          "root": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "name": {
+            "description": "The cloud name, cut at 256 characters.",
+            "type": "string"
+          },
+          "problem": {
+            "description": "What the name should look like.",
+            "type": "string"
+          }
+        }
+      },
       "finding": {
         "type": "object",
         "additionalProperties": false,
@@ -1358,9 +1524,82 @@ export const SCHEMAS: Record<string, object> = {
         "items": {
           "$ref": "#/$defs/resource"
         }
+      },
+      "naming": {
+        "$ref": "#/$defs/naming"
       }
     },
     "$defs": {
+      "naming": {
+        "description": "The team's naming convention. It decides nothing about what is imported, and nothing is renamed: the import report lists the imported resources whose cloud name the vendor's published rule would refuse today (always), and, with a preset or a pattern, those whose name is off the convention. Same shape as the naming block of ArkWarden Refactor's configuration.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "preset": {
+            "description": "Asks that the vendor's abbreviation appear in a name, for each cloud's own resources: azure-caf (Microsoft's Cloud Adoption Framework) and google-blueprint (Google's enterprise foundations blueprint). AWS publishes no abbreviations. One preset or a list; a pattern takes its place.",
+            "oneOf": [
+              {
+                "enum": [
+                  "azure-caf",
+                  "google-blueprint"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "azure-caf",
+                    "google-blueprint"
+                  ]
+                }
+              }
+            ]
+          },
+          "pattern": {
+            "description": "The team's own convention, with the placeholders {abbr} (the vendor's abbreviation for the type; a pattern with it skips AWS types), {workload} (any word), {env} (one of env, or any word), {region} (the code regions gives the resource's location, or any code listed) and {instance} (digits). Where a name has no separators, the pattern's words run together also match.",
+            "type": "string",
+            "pattern": "^(?:[^{}]|\\{(?:abbr|workload|env|region|instance)\\})*\\{(?:abbr|workload|env|region|instance)\\}(?:[^{}]|\\{(?:abbr|workload|env|region|instance)\\})*$"
+          },
+          "env": {
+            "description": "The environment names {env} accepts; none accepts any word.",
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]+$"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9]+$"
+                }
+              }
+            ]
+          },
+          "regions": {
+            "description": "The short code {region} must have for a resource's location, by the location in lower case without spaces (uksouth, europe-west2).",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]+$"
+            }
+          },
+          "exempt": {
+            "description": "Resource addresses the convention, and the validity check, skip: exact, or a prefix ending in *. An entry is tried against the address, the address without instance keys, and the type and label alone.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      },
       "patterns": {
         "description": "Glob patterns, in which * matches any text: one string or a list of them.",
         "oneOf": [

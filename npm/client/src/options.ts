@@ -141,6 +141,8 @@ export interface DiscoverAwsOptions {
   accounts?: string[];
   all?: boolean;
   allowPartial?: boolean;
+  app?: string[];
+  appDependents?: boolean;
   assumeRole?: string;
   catalogue?: string;
   cfnIgnore?: string[];
@@ -201,6 +203,8 @@ export interface DiscoverAwsOptions {
 export interface DiscoverAzureOptions {
   all?: boolean;
   allowPartial?: boolean;
+  app?: string[];
+  appDependents?: boolean;
   azapi?: boolean;
   catalogue?: string;
   check?: boolean;
@@ -255,6 +259,8 @@ export interface DiscoverAzureOptions {
 export interface DiscoverGoogleOptions {
   all?: boolean;
   allowPartial?: boolean;
+  app?: string[];
+  appDependents?: boolean;
   beta?: boolean;
   catalogue?: string;
   check?: boolean;
@@ -774,6 +780,8 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     accounts: ["accounts", "stringSlice"],
     all: ["all", "bool"],
     allowPartial: ["allow-partial", "bool"],
+    app: ["app", "stringArray"],
+    appDependents: ["app-dependents", "bool"],
     assumeRole: ["assume-role", "string"],
     catalogue: ["catalogue", "string"],
     cfnIgnore: ["cfn-ignore", "stringArray"],
@@ -832,6 +840,8 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
   "discover azure": {
     all: ["all", "bool"],
     allowPartial: ["allow-partial", "bool"],
+    app: ["app", "stringArray"],
+    appDependents: ["app-dependents", "bool"],
     azapi: ["azapi", "bool"],
     catalogue: ["catalogue", "string"],
     check: ["check", "bool"],
@@ -884,6 +894,8 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
   "discover google": {
     all: ["all", "bool"],
     allowPartial: ["allow-partial", "bool"],
+    app: ["app", "stringArray"],
+    appDependents: ["app-dependents", "bool"],
     beta: ["beta", "bool"],
     catalogue: ["catalogue", "string"],
     check: ["check", "bool"],

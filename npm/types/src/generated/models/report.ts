@@ -40,6 +40,7 @@ export interface Report {
   owners?: OwnerCount[];
   cloudformation_stacks?: Stack[];
   findings?: Finding[];
+  names?: Names;
   exit_code: 0 | 1 | 2 | 3 | 130 | 143;
 }
 export interface Component {
@@ -356,4 +357,76 @@ export interface StackMatch {
   id: string;
   path?: string;
   address?: string;
+}
+/**
+ * The cloud names of what was imported: those the vendor's published rule for their type would refuse today, and, where the selection file sets a naming convention, those off it, with counts of the names judged and not judged. Report only: nothing is renamed and the generated Terraform is unchanged. Names are read from the plan the verification gate runs, so judging them makes no cloud request. Absent from a report an earlier release wrote.
+ */
+export interface Names {
+  /**
+   * The team's pattern, from the selection file's naming key, if it sets one; the convention counts and off_convention are about it.
+   */
+  pattern?: string;
+  /**
+   * The presets of the naming key, when it sets no pattern.
+   */
+  presets?: ("azure-caf" | "google-blueprint")[];
+  /**
+   * For each cloud with imported azurerm_, google_ or aws_ resources.
+   */
+  clouds: NameCloud[];
+  invalid: InvalidName[];
+  off_convention: OffConventionName[];
+}
+export interface NameCloud {
+  cloud: "azure" | "google" | "aws";
+  /**
+   * Imported resources of the cloud's types.
+   */
+  imported: number;
+  /**
+   * Names checked against the vendor's rule for their type.
+   */
+  judged: number;
+  /**
+   * Names not checked: the vendor publishes no rule that can be checked for the type (an AWS resource named by its Name tag, a rule stated only in words), the plan didn't show the name, or the resource is exempt.
+   */
+  not_judged: number;
+  /**
+   * Names checked against the team's convention; 0 without one.
+   */
+  convention_judged: number;
+  /**
+   * Names the convention couldn't judge: no abbreviation for {abbr} or the preset, a name the plan didn't show, an exempt resource, or a name too long for a convention; 0 without one.
+   */
+  convention_not_judged: number;
+}
+export interface InvalidName {
+  root: string;
+  address: string;
+  type: string;
+  id: string;
+  scope?: string;
+  /**
+   * The cloud name, cut at 256 characters.
+   */
+  name: string;
+  /**
+   * Why the cloud would refuse it: its length, characters, or a prefix or suffix the vendor reserves.
+   */
+  reasons: string[];
+}
+export interface OffConventionName {
+  root: string;
+  address: string;
+  type: string;
+  id: string;
+  scope?: string;
+  /**
+   * The cloud name, cut at 256 characters.
+   */
+  name: string;
+  /**
+   * What the name should look like.
+   */
+  problem: string;
 }
