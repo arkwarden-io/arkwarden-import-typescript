@@ -357,6 +357,7 @@ export interface ExportOptions {
   repoUrl?: string;
   requestId?: string;
   schema?: string;
+  selection?: string;
   startedAt?: string;
   verbose?: boolean;
 }
@@ -988,6 +989,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     repoUrl: ["repo-url", "string"],
     requestId: ["request-id", "string"],
     schema: ["schema", "string"],
+    selection: ["selection", "string"],
     startedAt: ["started-at", "string"],
     verbose: ["verbose", "bool"],
   },
