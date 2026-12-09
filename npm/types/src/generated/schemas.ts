@@ -47,6 +47,9 @@ export const SCHEMAS: Record<string, object> = {
           "$ref": "#/$defs/unused_module"
         }
       },
+      "match": {
+        "$ref": "#/$defs/match"
+      },
       "types": {
         "type": "array",
         "items": {
@@ -165,6 +168,9 @@ export const SCHEMAS: Record<string, object> = {
           "$ref": "#/$defs/finding"
         }
       },
+      "names": {
+        "$ref": "#/$defs/names"
+      },
       "exit_code": {
         "enum": [
           0,
@@ -241,6 +247,53 @@ export const SCHEMAS: Record<string, object> = {
             "type": "string"
           },
           "latest": {
+            "type": "string"
+          }
+        }
+      },
+      "match": {
+        "description": "What --match took from an existing Terraform repository: the aspects of how its team writes Terraform that the roots match, and those they keep as arkwarden-import writes them, each with the reason. Omitted without --match.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dir"
+        ],
+        "properties": {
+          "dir": {
+            "type": "string"
+          },
+          "matched": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/match_item"
+            }
+          },
+          "unmatched": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/match_item"
+            }
+          }
+        }
+      },
+      "match_item": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "aspect",
+          "detail"
+        ],
+        "properties": {
+          "aspect": {
+            "enum": [
+              "required_version",
+              "provider",
+              "module",
+              "layout",
+              "labels"
+            ]
+          },
+          "detail": {
             "type": "string"
           }
         }
@@ -1062,6 +1115,169 @@ export const SCHEMAS: Record<string, object> = {
           }
         }
       },
+      "names": {
+        "description": "The cloud names of what was imported: those the vendor's published rule for their type would refuse today, and, where the selection file sets a naming convention, those off it, with counts of the names judged and not judged. Report only: nothing is renamed and the generated Terraform is unchanged. Names are read from the plan the verification gate runs, so judging them makes no cloud request. Absent from a report an earlier release wrote.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "clouds",
+          "invalid",
+          "off_convention"
+        ],
+        "properties": {
+          "pattern": {
+            "description": "The team's pattern, from the selection file's naming key, if it sets one; the convention counts and off_convention are about it.",
+            "type": "string"
+          },
+          "presets": {
+            "description": "The presets of the naming key, when it sets no pattern.",
+            "type": "array",
+            "items": {
+              "enum": [
+                "azure-caf",
+                "google-blueprint"
+              ]
+            }
+          },
+          "clouds": {
+            "description": "For each cloud with imported azurerm_, google_ or aws_ resources.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name_cloud"
+            }
+          },
+          "invalid": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/invalid_name"
+            }
+          },
+          "off_convention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/off_convention_name"
+            }
+          }
+        }
+      },
+      "name_cloud": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cloud",
+          "imported",
+          "judged",
+          "not_judged",
+          "convention_judged",
+          "convention_not_judged"
+        ],
+        "properties": {
+          "cloud": {
+            "enum": [
+              "azure",
+              "google",
+              "aws"
+            ]
+          },
+          "imported": {
+            "description": "Imported resources of the cloud's types.",
+            "$ref": "#/$defs/count"
+          },
+          "judged": {
+            "description": "Names checked against the vendor's rule for their type.",
+            "$ref": "#/$defs/count"
+          },
+          "not_judged": {
+            "description": "Names not checked: the vendor publishes no rule that can be checked for the type (an AWS resource named by its Name tag, a rule stated only in words), the plan didn't show the name, or the resource is exempt.",
+            "$ref": "#/$defs/count"
+          },
+          "convention_judged": {
+            "description": "Names checked against the team's convention; 0 without one.",
+            "$ref": "#/$defs/count"
+          },
+          "convention_not_judged": {
+            "description": "Names the convention couldn't judge: no abbreviation for {abbr} or the preset, a name the plan didn't show, an exempt resource, or a name too long for a convention; 0 without one.",
+            "$ref": "#/$defs/count"
+          }
+        }
+      },
+      "invalid_name": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "root",
+          "address",
+          "type",
+          "id",
+          "name",
+          "reasons"
+        ],
+        "properties": {
+          "root": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "name": {
+            "description": "The cloud name, cut at 256 characters.",
+            "type": "string"
+          },
+          "reasons": {
+            "description": "Why the cloud would refuse it: its length, characters, or a prefix or suffix the vendor reserves.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "off_convention_name": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "root",
+          "address",
+          "type",
+          "id",
+          "name",
+          "problem"
+        ],
+        "properties": {
+          "root": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "name": {
+            "description": "The cloud name, cut at 256 characters.",
+            "type": "string"
+          },
+          "problem": {
+            "description": "What the name should look like.",
+            "type": "string"
+          }
+        }
+      },
       "finding": {
         "type": "object",
         "additionalProperties": false,
@@ -1308,9 +1524,82 @@ export const SCHEMAS: Record<string, object> = {
         "items": {
           "$ref": "#/$defs/resource"
         }
+      },
+      "naming": {
+        "$ref": "#/$defs/naming"
       }
     },
     "$defs": {
+      "naming": {
+        "description": "The team's naming convention. It decides nothing about what is imported, and nothing is renamed: the import report lists the imported resources whose cloud name the vendor's published rule would refuse today (always), and, with a preset or a pattern, those whose name is off the convention. Same shape as the naming block of ArkWarden Refactor's configuration.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "preset": {
+            "description": "Asks that the vendor's abbreviation appear in a name, for each cloud's own resources: azure-caf (Microsoft's Cloud Adoption Framework) and google-blueprint (Google's enterprise foundations blueprint). AWS publishes no abbreviations. One preset or a list; a pattern takes its place.",
+            "oneOf": [
+              {
+                "enum": [
+                  "azure-caf",
+                  "google-blueprint"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "azure-caf",
+                    "google-blueprint"
+                  ]
+                }
+              }
+            ]
+          },
+          "pattern": {
+            "description": "The team's own convention, with the placeholders {abbr} (the vendor's abbreviation for the type; a pattern with it skips AWS types), {workload} (any word), {env} (one of env, or any word), {region} (the code regions gives the resource's location, or any code listed) and {instance} (digits). Where a name has no separators, the pattern's words run together also match.",
+            "type": "string",
+            "pattern": "^(?:[^{}]|\\{(?:abbr|workload|env|region|instance)\\})*\\{(?:abbr|workload|env|region|instance)\\}(?:[^{}]|\\{(?:abbr|workload|env|region|instance)\\})*$"
+          },
+          "env": {
+            "description": "The environment names {env} accepts; none accepts any word.",
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]+$"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9]+$"
+                }
+              }
+            ]
+          },
+          "regions": {
+            "description": "The short code {region} must have for a resource's location, by the location in lower case without spaces (uksouth, europe-west2).",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]+$"
+            }
+          },
+          "exempt": {
+            "description": "Resource addresses the convention, and the validity check, skip: exact, or a prefix ending in *. An entry is tried against the address, the address without instance keys, and the type and label alone.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      },
       "patterns": {
         "description": "Glob patterns, in which * matches any text: one string or a list of them.",
         "oneOf": [
@@ -1430,7 +1719,7 @@ export const SCHEMAS: Record<string, object> = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/verify-v1.schema.json",
     "title": "arkwarden-import verify results, version 1",
-    "description": "What arkwarden-import verify writes into _reports/verify.json, and prints with --format json: one entry for each root it checked, in the roots' order (for a root that environments share, one for each environment it planned), with the checks of the verification gate, what the scanners found, or why the root couldn't be checked. The document is an array and has no schema_version: its version is the name of this file. A root that couldn't be checked has an error and an empty checks array, never null; a run with no result is an empty array.",
+    "description": "What arkwarden-import verify writes into _reports/verify.json, and prints with --format json: one entry for each root it checked, in the roots' order (for a root that environments share, one for each environment it planned), with the checks of the verification gate, the changes its plan has besides importing, what the scanners found, or why the root couldn't be checked. The document is an array and has no schema_version: its version is the name of this file. A root that couldn't be checked has an error and an empty checks array, never null; a run with no result is an empty array.",
     "type": "array",
     "items": {
       "$ref": "#/$defs/root"
@@ -1454,6 +1743,12 @@ export const SCHEMAS: Record<string, object> = {
             "type": "array",
             "items": {
               "$ref": "#/$defs/check"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/change"
             }
           },
           "findings": {
@@ -1504,6 +1799,38 @@ export const SCHEMAS: Record<string, object> = {
               "not_run",
               "tool_missing"
             ]
+          }
+        }
+      },
+      "change": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address",
+          "actions"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "create",
+                "read",
+                "update",
+                "delete",
+                "no-op",
+                "forget"
+              ]
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -2698,7 +3025,7 @@ export const SCHEMAS: Record<string, object> = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/graph-v1.schema.json",
     "title": "arkwarden-import graph, version 1",
-    "description": "What arkwarden-import export writes of how the imported resources fit together: a node for each imported resource, named as the inventory names it, and for each module call, named by its registry source alone; an edge for each reference the generated configuration writes between them. A node may also have the environment of its root, from the importer's environments, the address of the resource or module call (module.<name>), and the root it was generated in, as a path relative to the output directory, which redaction.addresses says were left as they are, hashed or dropped. No names, attributes or values.",
+    "description": "What arkwarden-import export writes of how the imported resources fit together: a node for each imported resource, named as the inventory names it, and for each module call, named by its registry source alone; an edge for each reference the generated configuration writes between them. A node may also have the environment of its root, from the importer's environments, the address of the resource or module call (module.<name>), and the root it was generated in, as a path relative to the output directory, which redaction.addresses says were left as they are, hashed or dropped. No names, attributes or values. A producer that knows who can reach what (ArkWarden Graph; arkwarden-import export itself writes none) may add principal nodes, a principal named by its category and ID alone, and access edges (can_assume, can_read, can_write), each with the code of why it exists and how it was learned.",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -2782,14 +3109,27 @@ export const SCHEMAS: Record<string, object> = {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "kind",
-          "account"
+          "kind"
         ],
         "properties": {
           "kind": {
             "enum": [
               "resource",
-              "module"
+              "module",
+              "principal"
+            ]
+          },
+          "principal": {
+            "description": "What kind of principal a principal node is. An account is a whole cloud account or project as a principal (another AWS account a trust policy names); public is anyone, signed in or not.",
+            "enum": [
+              "account",
+              "role",
+              "user",
+              "group",
+              "service_account",
+              "domain",
+              "public",
+              "other"
             ]
           },
           "type": {
@@ -2845,7 +3185,8 @@ export const SCHEMAS: Record<string, object> = {
             },
             "required": [
               "type",
-              "id"
+              "id",
+              "account"
             ],
             "not": {
               "anyOf": [
@@ -2863,6 +3204,11 @@ export const SCHEMAS: Record<string, object> = {
                   "required": [
                     "module_address"
                   ]
+                },
+                {
+                  "required": [
+                    "principal"
+                  ]
                 }
               ]
             }
@@ -2874,7 +3220,8 @@ export const SCHEMAS: Record<string, object> = {
               }
             },
             "required": [
-              "source"
+              "source",
+              "account"
             ],
             "not": {
               "anyOf": [
@@ -2897,6 +3244,65 @@ export const SCHEMAS: Record<string, object> = {
                   "required": [
                     "address"
                   ]
+                },
+                {
+                  "required": [
+                    "principal"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "principal"
+              }
+            },
+            "required": [
+              "principal"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "type"
+                  ]
+                },
+                {
+                  "required": [
+                    "source"
+                  ]
+                },
+                {
+                  "required": [
+                    "version"
+                  ]
+                },
+                {
+                  "required": [
+                    "parent"
+                  ]
+                },
+                {
+                  "required": [
+                    "address"
+                  ]
+                },
+                {
+                  "required": [
+                    "module_address"
+                  ]
+                },
+                {
+                  "required": [
+                    "root"
+                  ]
+                },
+                {
+                  "required": [
+                    "environment"
+                  ]
                 }
               ]
             }
@@ -2916,6 +3322,96 @@ export const SCHEMAS: Record<string, object> = {
           },
           "to": {
             "$ref": "#/$defs/index"
+          },
+          "kind": {
+            "description": "What the edge says. Left out, it is a reference in the configuration. can_assume, can_read and can_write run from the principal (or the resource acting as one) to what it may assume, read or write.",
+            "enum": [
+              "reference",
+              "can_assume",
+              "can_read",
+              "can_write"
+            ]
+          },
+          "basis": {
+            "description": "Why an access edge exists, as the producer's code for the policy, binding or assignment behind it.",
+            "enum": [
+              "trust_policy",
+              "trust_policy_cross_account",
+              "trust_policy_account",
+              "trust_policy_condition",
+              "trust_policy_deny",
+              "trust_policy_wildcard",
+              "iam_lens",
+              "iam_lens_condition",
+              "iam_lens_public",
+              "iam_lens_public_condition",
+              "iam_lens_cross_account",
+              "iam_lens_unknown_account",
+              "iam_lens_account",
+              "iam_lens_partial",
+              "gcp_iam_binding",
+              "gcp_iam_binding_inherited",
+              "gcp_iam_token",
+              "gcp_iam_token_inherited",
+              "gcp_iam_act_as",
+              "gcp_iam_act_as_inherited",
+              "gcp_iam_condition",
+              "gcp_iam_public",
+              "gcp_iam_group",
+              "gcp_iam_deny",
+              "azure_rbac_assignment",
+              "azure_rbac_inherited",
+              "azure_rbac_assign_identity",
+              "azure_rbac_assign_identity_inherited",
+              "azure_rbac_condition",
+              "azure_rbac_group",
+              "azure_rbac_deny",
+              "azure_rbac_wildcard"
+            ]
+          },
+          "confidence": {
+            "description": "How an access edge was learned: observed in a source, computed from read data, or inferred.",
+            "enum": [
+              "observed",
+              "computed",
+              "inferred"
+            ]
+          }
+        },
+        "if": {
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "can_assume",
+                "can_read",
+                "can_write"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "basis",
+            "confidence"
+          ]
+        },
+        "else": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "basis"
+                ]
+              },
+              {
+                "required": [
+                  "confidence"
+                ]
+              }
+            ]
           }
         }
       },

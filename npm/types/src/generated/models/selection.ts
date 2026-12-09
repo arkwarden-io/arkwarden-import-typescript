@@ -34,6 +34,7 @@ export interface Selection {
    * The listed resources, each with its decision.
    */
   resources?: Resource[];
+  naming?: Naming;
 }
 /**
  * Selects the resources every field given matches. Tags match by key: { owner: "" } matches the resources without the tag.
@@ -78,4 +79,31 @@ export interface Resource {
    * Marks a resource discover found after the file was first written; remove the mark once the entry is reviewed.
    */
   new?: boolean;
+}
+/**
+ * The team's naming convention. It decides nothing about what is imported, and nothing is renamed: the import report lists the imported resources whose cloud name the vendor's published rule would refuse today (always), and, with a preset or a pattern, those whose name is off the convention. Same shape as the naming block of ArkWarden Refactor's configuration.
+ */
+export interface Naming {
+  /**
+   * Asks that the vendor's abbreviation appear in a name, for each cloud's own resources: azure-caf (Microsoft's Cloud Adoption Framework) and google-blueprint (Google's enterprise foundations blueprint). AWS publishes no abbreviations. One preset or a list; a pattern takes its place.
+   */
+  preset?: ("azure-caf" | "google-blueprint") | ("azure-caf" | "google-blueprint")[];
+  /**
+   * The team's own convention, with the placeholders {abbr} (the vendor's abbreviation for the type; a pattern with it skips AWS types), {workload} (any word), {env} (one of env, or any word), {region} (the code regions gives the resource's location, or any code listed) and {instance} (digits). Where a name has no separators, the pattern's words run together also match.
+   */
+  pattern?: string;
+  /**
+   * The environment names {env} accepts; none accepts any word.
+   */
+  env?: string | string[];
+  /**
+   * The short code {region} must have for a resource's location, by the location in lower case without spaces (uksouth, europe-west2).
+   */
+  regions?: {
+    [k: string]: string;
+  };
+  /**
+   * Resource addresses the convention, and the validity check, skip: exact, or a prefix ending in *. An entry is tried against the address, the address without instance keys, and the type and label alone.
+   */
+  exempt?: string | string[];
 }
