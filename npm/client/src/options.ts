@@ -32,11 +32,13 @@ export interface AwsOptions {
   includeOwned?: boolean;
   incremental?: boolean;
   layout?: string;
+  liftHashicorpHold?: boolean;
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
   match?: string;
   mergeEnvironments?: boolean;
+  minReleaseAge?: string;
   modules?: string;
   organization?: boolean;
   out?: string;
@@ -88,12 +90,14 @@ export interface AzureOptions {
   includeOwned?: boolean;
   incremental?: boolean;
   layout?: string;
+  liftHashicorpHold?: boolean;
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
   managementGroup?: string;
   match?: string;
   mergeEnvironments?: boolean;
+  minReleaseAge?: string;
   modules?: string;
   out?: string;
   ownerKeys?: string[];
@@ -123,6 +127,8 @@ export interface AzureOptions {
 /** The flags of `arkwarden-import bootstrap`. */
 export interface BootstrapOptions {
   config?: string;
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
   out?: string;
   verbose?: boolean;
 }
@@ -130,6 +136,8 @@ export interface BootstrapOptions {
 /** The flags of `arkwarden-import cfn convert`. */
 export interface CfnConvertOptions {
   allowPartial?: boolean;
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
   out?: string;
   preventDestroy?: boolean;
   stackName?: string;
@@ -163,11 +171,13 @@ export interface DiscoverAwsOptions {
   includeOwned?: boolean;
   incremental?: boolean;
   layout?: string;
+  liftHashicorpHold?: boolean;
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
   match?: string;
   mergeEnvironments?: boolean;
+  minReleaseAge?: string;
   modules?: string;
   organization?: boolean;
   out?: string;
@@ -222,12 +232,14 @@ export interface DiscoverAzureOptions {
   includeOwned?: boolean;
   incremental?: boolean;
   layout?: string;
+  liftHashicorpHold?: boolean;
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
   managementGroup?: string;
   match?: string;
   mergeEnvironments?: boolean;
+  minReleaseAge?: string;
   modules?: string;
   out?: string;
   ownerKeys?: string[];
@@ -279,11 +291,13 @@ export interface DiscoverGoogleOptions {
   includeOwned?: boolean;
   incremental?: boolean;
   layout?: string;
+  liftHashicorpHold?: boolean;
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
   match?: string;
   mergeEnvironments?: boolean;
+  minReleaseAge?: string;
   modules?: string;
   organization?: string;
   out?: string;
@@ -327,6 +341,8 @@ export interface DriftOptions {
   format?: string;
   keep?: string;
   lastChange?: boolean;
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
   out?: string;
   parallel?: number;
   root?: string[];
@@ -349,14 +365,17 @@ export interface ExportOptions {
   finishedAt?: string;
   hashIds?: boolean;
   hashKeyFile?: string;
+  liftHashicorpHold?: boolean;
   mcpClient?: string;
   mcpElicited?: boolean;
+  minReleaseAge?: string;
   out?: string;
   outFile?: string;
   printSchema?: boolean;
   repoUrl?: string;
   requestId?: string;
   schema?: string;
+  selection?: string;
   startedAt?: string;
   verbose?: boolean;
 }
@@ -365,6 +384,8 @@ export interface ExportOptions {
 export interface FoldOptions {
   dryRun?: boolean;
   json?: boolean;
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
   only?: string[];
   verbose?: boolean;
 }
@@ -391,11 +412,13 @@ export interface GoogleOptions {
   includeOwned?: boolean;
   incremental?: boolean;
   layout?: string;
+  liftHashicorpHold?: boolean;
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
   match?: string;
   mergeEnvironments?: boolean;
+  minReleaseAge?: string;
   modules?: string;
   organization?: string;
   out?: string;
@@ -448,11 +471,13 @@ export interface ImportAwsOptions {
   includeOwned?: boolean;
   incremental?: boolean;
   layout?: string;
+  liftHashicorpHold?: boolean;
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
   match?: string;
   mergeEnvironments?: boolean;
+  minReleaseAge?: string;
   modules?: string;
   organization?: boolean;
   out?: string;
@@ -504,12 +529,14 @@ export interface ImportAzureOptions {
   includeOwned?: boolean;
   incremental?: boolean;
   layout?: string;
+  liftHashicorpHold?: boolean;
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
   managementGroup?: string;
   match?: string;
   mergeEnvironments?: boolean;
+  minReleaseAge?: string;
   modules?: string;
   out?: string;
   ownerKeys?: string[];
@@ -558,11 +585,13 @@ export interface ImportGoogleOptions {
   includeOwned?: boolean;
   incremental?: boolean;
   layout?: string;
+  liftHashicorpHold?: boolean;
   listParallel?: number;
   listTimeout?: string;
   managedState?: string[];
   match?: string;
   mergeEnvironments?: boolean;
+  minReleaseAge?: string;
   modules?: string;
   organization?: string;
   out?: string;
@@ -592,12 +621,16 @@ export interface ImportGoogleOptions {
 
 /** The flags of `arkwarden-import mcp`. */
 export interface McpOptions {
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
   root?: string;
   verbose?: boolean;
 }
 
 /** The flags of `arkwarden-import pick`. */
 export interface PickOptions {
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
   ownerKeys?: string[];
   selection?: string;
   verbose?: boolean;
@@ -606,12 +639,16 @@ export interface PickOptions {
 /** The flags of `arkwarden-import report`. */
 export interface ReportOptions {
   format?: string;
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
   out?: string;
   verbose?: boolean;
 }
 
 /** The flags of `arkwarden-import services`. */
 export interface ServicesOptions {
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
   verbose?: boolean;
 }
 
@@ -625,6 +662,8 @@ export interface VerifyOptions {
   environment?: string[];
   forceUnlock?: boolean;
   format?: string;
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
   out?: string;
   parallel?: number;
   policy?: string[];
@@ -637,6 +676,8 @@ export interface VerifyOptions {
 /** The flags of `arkwarden-import version`. */
 export interface VersionOptions {
   format?: string;
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
   verbose?: boolean;
 }
 
@@ -679,11 +720,13 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
     layout: ["layout", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     modules: ["modules", "string"],
     organization: ["organization", "bool"],
     out: ["out", "string"],
@@ -733,12 +776,14 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
     layout: ["layout", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     managementGroup: ["management-group", "string"],
     match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     modules: ["modules", "string"],
     out: ["out", "string"],
     ownerKeys: ["owner-keys", "stringSlice"],
@@ -766,11 +811,15 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
   },
   "bootstrap": {
     config: ["config", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     out: ["out", "string"],
     verbose: ["verbose", "bool"],
   },
   "cfn convert": {
     allowPartial: ["allow-partial", "bool"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     out: ["out", "string"],
     preventDestroy: ["prevent-destroy", "bool"],
     stackName: ["stack-name", "string"],
@@ -802,11 +851,13 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
     layout: ["layout", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     modules: ["modules", "string"],
     organization: ["organization", "bool"],
     out: ["out", "string"],
@@ -859,12 +910,14 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
     layout: ["layout", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     managementGroup: ["management-group", "string"],
     match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     modules: ["modules", "string"],
     out: ["out", "string"],
     ownerKeys: ["owner-keys", "stringSlice"],
@@ -914,11 +967,13 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
     layout: ["layout", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     modules: ["modules", "string"],
     organization: ["organization", "string"],
     out: ["out", "string"],
@@ -960,6 +1015,8 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     format: ["format", "string"],
     keep: ["keep", "rule"],
     lastChange: ["last-change", "bool"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     out: ["out", "string"],
     parallel: ["parallel", "int"],
     root: ["root", "stringArray"],
@@ -980,20 +1037,25 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     finishedAt: ["finished-at", "string"],
     hashIds: ["hash-ids", "bool"],
     hashKeyFile: ["hash-key-file", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     mcpClient: ["mcp-client", "string"],
     mcpElicited: ["mcp-elicited", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     out: ["out", "string"],
     outFile: ["out-file", "string"],
     printSchema: ["print-schema", "bool"],
     repoUrl: ["repo-url", "string"],
     requestId: ["request-id", "string"],
     schema: ["schema", "string"],
+    selection: ["selection", "string"],
     startedAt: ["started-at", "string"],
     verbose: ["verbose", "bool"],
   },
   "fold": {
     dryRun: ["dry-run", "bool"],
     json: ["json", "bool"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     only: ["only", "stringSlice"],
     verbose: ["verbose", "bool"],
   },
@@ -1018,11 +1080,13 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
     layout: ["layout", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     modules: ["modules", "string"],
     organization: ["organization", "string"],
     out: ["out", "string"],
@@ -1073,11 +1137,13 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
     layout: ["layout", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     modules: ["modules", "string"],
     organization: ["organization", "bool"],
     out: ["out", "string"],
@@ -1127,12 +1193,14 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
     layout: ["layout", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     managementGroup: ["management-group", "string"],
     match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     modules: ["modules", "string"],
     out: ["out", "string"],
     ownerKeys: ["owner-keys", "stringSlice"],
@@ -1179,11 +1247,13 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
     layout: ["layout", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     listParallel: ["list-parallel", "int"],
     listTimeout: ["list-timeout", "duration"],
     managedState: ["managed-state", "stringSlice"],
     match: ["match", "string"],
     mergeEnvironments: ["merge-environments", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     modules: ["modules", "string"],
     organization: ["organization", "string"],
     out: ["out", "string"],
@@ -1211,20 +1281,28 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     withDependencies: ["with-dependencies", "bool"],
   },
   "mcp": {
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     root: ["root", "string"],
     verbose: ["verbose", "bool"],
   },
   "pick": {
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     ownerKeys: ["owner-keys", "stringSlice"],
     selection: ["selection", "string"],
     verbose: ["verbose", "bool"],
   },
   "report": {
     format: ["format", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     out: ["out", "string"],
     verbose: ["verbose", "bool"],
   },
   "services": {
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     verbose: ["verbose", "bool"],
   },
   "verify": {
@@ -1236,6 +1314,8 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     environment: ["environment", "stringSlice"],
     forceUnlock: ["force-unlock", "bool"],
     format: ["format", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     out: ["out", "string"],
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
@@ -1246,6 +1326,8 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
   },
   "version": {
     format: ["format", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
     verbose: ["verbose", "bool"],
   },
 };
