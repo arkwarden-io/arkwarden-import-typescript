@@ -69,6 +69,38 @@ describe("invalid documents", () => {
   }
 });
 
+describe("graph access edges", () => {
+  const access = () => JSON.parse(readFileSync(join(DOCUMENTS, "graph", "access.json"), "utf8"));
+
+  it("reads principal nodes and access edges", () => {
+    const doc = parse("graph", JSON.stringify(access()));
+    assert.ok(doc.nodes.some((n) => n.kind === "principal"));
+    assert.ok(doc.edges.some((e) => e.kind === "can_read" && e.basis && e.confidence));
+  });
+
+  it("wants an account on a resource node, but not on a principal", () => {
+    const doc = access();
+    const principal = doc.nodes.find((n: { kind: string }) => n.kind === "principal");
+    assert.equal(principal.account, undefined);
+    delete doc.nodes.find((n: { kind: string }) => n.kind === "resource").account;
+    assert.throws(() => validate("graph", JSON.stringify(doc)), DocumentError);
+  });
+
+  for (const missing of ["basis", "confidence"]) {
+    it(`refuses an access edge with no ${missing}`, () => {
+      const doc = access();
+      delete doc.edges[0][missing];
+      assert.throws(() => validate("graph", JSON.stringify(doc)), DocumentError);
+    });
+  }
+
+  it("refuses an edge kind it doesn't know", () => {
+    const doc = access();
+    doc.edges[0].kind = "can_delete";
+    assert.throws(() => validate("graph", JSON.stringify(doc)), DocumentError);
+  });
+});
+
 describe("reading and writing", () => {
   it("checks a document before it writes it", () => {
     const gate = parse("gate", readFileSync(join(DOCUMENTS, "gate", "full.json"), "utf8"));
