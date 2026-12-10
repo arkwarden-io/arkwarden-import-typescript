@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { win32 } from "node:path";
 import { createInterface } from "node:readline";
+import { envValue } from "./binary.js";
 import { BinaryNotFound } from "./errors.js";
 
 /** Called with each line of stderr (without the newline) as it arrives. */
@@ -107,7 +109,14 @@ export function run(binary: string, args: readonly string[], options: RunOptions
 function killTree(child: ChildProcess): void {
   const alive = (): boolean => child.exitCode === null && child.signalCode === null;
   if (child.pid === undefined) return;
-  const killer = spawn("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore", windowsHide: true });
+  // By its full path, from System32: Windows would otherwise look in the working directory, the
+  // repository being imported, first.
+  const system32 = win32.join(envValue(process.env, "SystemRoot") ?? "C:\\Windows", "System32");
+  const killer = spawn(win32.join(system32, "taskkill.exe"), ["/pid", String(child.pid), "/t", "/f"], {
+    cwd: system32,
+    stdio: "ignore",
+    windowsHide: true,
+  });
   killer.on("error", () => {
     if (alive()) child.kill();
   });
