@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { BinaryNotFound, createClient } from "../src/index.js";
-import { run, runSync } from "../src/process.js";
+import { run, runSync, setGraceForTests } from "../src/process.js";
 import { document, posix, Stub } from "./helpers.js";
 
 const alive = (pid: number): boolean => {
@@ -37,7 +37,7 @@ describe("a command over its timeout", posix, () => {
   it("is stopped by the sync twin, which says it timed out", async () => {
     const stub = new Stub();
     const started = Date.now();
-    assert.throws(() => runSync(stub.path, ["import"], { env: sleeping(stub), timeout: 400 }), /timed out after 400ms/);
+    assert.throws(() => runSync(stub.path, ["import"], { env: sleeping(stub), timeout: 400, graceMs: 300 }), /timed out after 400ms/);
     assert.ok(Date.now() - started < 8000);
     assert.ok(await gone(pidOf(stub)));
   });
@@ -71,8 +71,13 @@ describe("a command over its timeout", posix, () => {
   it("through a client's sync methods, ends the same way", async () => {
     const stub = new Stub();
     const client = createClient("aws", { binary: stub.path, env: sleeping(stub, { STUB_IGNORE_TERM: "1" }), timeout: 400 });
-    assert.throws(() => client.importSync(), /timed out/);
-    assert.ok(await gone(pidOf(stub), 15_000));
+    setGraceForTests(300);
+    try {
+      assert.throws(() => client.importSync(), /timed out/);
+    } finally {
+      setGraceForTests(undefined);
+    }
+    assert.ok(await gone(pidOf(stub)));
   });
 });
 
@@ -136,21 +141,27 @@ setInterval(() => {}, 1000);
 });
 
 // The binary is a copy of node acting as one by a preloaded script. The one that "supports" the
-// environment variable records that it was set and writes a marker when stdin ends, then exits;
-// it ignores SIGTERM, so only reading the end of stdin can end it cleanly. The one that does not
-// ignores stdin.
+// environment variable records that it was set and writes a marker when stdin ends, then exits.
+// One that does not ignores stdin. On SIGTERM a fake writes a `signal` file, and then exits or,
+// for `onTerm` "ignore", carries on, so that only SIGKILL ends it.
 describe("a command stopped through its stdin", () => {
-  const fake = (supportsEof: boolean) => {
+  const fake = (supportsEof: boolean, onTerm: "exit" | "ignore" = "ignore") => {
     const work = mkdtempSync(join(tmpdir(), "ak-eof-"));
     const exe = join(work, process.platform === "win32" ? "arkwarden-import.exe" : "arkwarden-import");
     copyFileSync(process.execPath, exe);
     const marker = join(work, "marker");
     const ready = join(work, "ready");
+    const signal = join(work, "signal");
+    const pid = join(work, "pid");
     const script = join(work, "stub.cjs").replaceAll("\\", "/");
     writeFileSync(
       script,
       `const { writeFileSync } = require("node:fs");
-process.on("SIGTERM", () => {});
+process.on("SIGTERM", () => {
+  writeFileSync(${JSON.stringify(signal)}, "SIGTERM");
+  ${onTerm === "exit" ? "process.exit(143);" : ""}
+});
+writeFileSync(${JSON.stringify(pid)}, String(process.pid));
 ${
   supportsEof
     ? `process.stdin.resume();
@@ -164,7 +175,7 @@ writeFileSync(${JSON.stringify(ready)}, "x");
 setInterval(() => {}, 1000);
 `,
     );
-    return { exe, marker, ready, env: { NODE_OPTIONS: `--require="${script}"` } };
+    return { exe, marker, ready, signal, pid, env: { NODE_OPTIONS: `--require="${script}"` } };
   };
 
   const started = async (ready: string): Promise<void> => {
@@ -177,6 +188,7 @@ setInterval(() => {}, 1000);
     await assert.rejects(run(f.exe, ["-e", "0"], { env: f.env, timeout: 1500, graceMs: 20_000 }), /timed out/);
     assert.ok(Date.now() - began < 10_000, "waited for the grace period");
     assert.equal(readFileSync(f.marker, "utf8"), "eof true");
+    assert.ok(!existsSync(f.signal), "was sent a signal as well");
   });
 
   it("ends cleanly when it is aborted, without being killed", async () => {
@@ -209,6 +221,24 @@ setInterval(() => {}, 1000);
     assert.throws(() => runSync(f.exe, ["-e", "0"], { env: f.env, timeout: 800, graceMs: 800 }), /timed out after 800ms/);
     assert.ok(Date.now() - began < 15_000);
     assert.ok(!existsSync(f.marker));
+  });
+
+  it("is sent SIGTERM only after the grace period, when it ignores the end of stdin", posix, async () => {
+    const f = fake(false, "exit");
+    const began = Date.now();
+    await assert.rejects(run(f.exe, ["-e", "0"], { env: f.env, timeout: 400, graceMs: 1000 }), /timed out/);
+    assert.ok(Date.now() - began >= 1350, "signalled before the grace period had passed");
+    assert.equal(readFileSync(f.signal, "utf8"), "SIGTERM");
+    assert.ok(await gone(Number(readFileSync(f.pid, "utf8"))));
+  });
+
+  it("is killed after a second grace period, when it ignores SIGTERM as well", posix, async () => {
+    const f = fake(false, "ignore");
+    const began = Date.now();
+    await assert.rejects(run(f.exe, ["-e", "0"], { env: f.env, timeout: 400, graceMs: 800 }), /timed out/);
+    assert.ok(Date.now() - began >= 1950, "killed before the second grace period had passed");
+    assert.equal(readFileSync(f.signal, "utf8"), "SIGTERM");
+    assert.ok(await gone(Number(readFileSync(f.pid, "utf8"))));
   });
 
   it("is given the variable, whatever the caller's environment says", async () => {
