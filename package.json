@@ -12,8 +12,8 @@
     "typecheck": "npm run build -w @arkwarden/import-types && npm run typecheck --workspaces"
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.11",
     "json-schema-to-typescript": "16.0.0",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
