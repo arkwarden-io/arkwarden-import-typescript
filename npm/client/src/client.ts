@@ -22,6 +22,7 @@ import {
   type DiscoverResult,
   type DriftResult,
   type ExportResult,
+  type ExportSchemaResult,
   type ImportResult,
   type Outcome,
   type ReportResult,
@@ -43,9 +44,13 @@ export interface ClientConfig {
   cwd?: string;
   /** Called with each line of the binary's log as it arrives (when the command ends, for the `*Sync` methods). */
   onStderr?: StderrCallback;
-  /** Milliseconds a command may take; it is stopped as Ctrl-C would stop it, then killed. */
+  /**
+   * Milliseconds a command may take. Then it is asked to stop, as a terminated process is (SIGTERM),
+   * so that it writes its report, and killed ten seconds later if it has not. On Windows it is ended
+   * at once, with the processes it started, and writes nothing more.
+   */
   timeout?: number;
-  /** Aborting it stops the command (async methods). */
+  /** Aborting it stops the command, as `timeout` does (async methods). */
   signal?: AbortSignal;
   /** Ask the binary for its contract before the first command, and refuse one this client doesn't know (default true). */
   checkContract?: boolean;
@@ -238,6 +243,16 @@ export class Client<C extends Cloud = Cloud> {
     return {
       argv,
       finish: (raw) => {
+        if (raw.exitCode === 2) {
+          // Exit 2 is also a command that checked the roots it could and wrote their document.
+          let partial: Documents[K] | undefined;
+          try {
+            if (raw.stdout.trim() !== "") partial = document(command, json(raw, argv, command), raw, argv);
+          } catch {
+            partial = undefined;
+          }
+          throw new CouldNotRun("the command could not run", output(raw, argv), partial);
+        }
         const common = this.#common(command, raw, argv);
         const doc = raw.stdout.trim() === "" ? undefined : document(command, json(raw, argv, command), raw, argv);
         if (doc === undefined && common.outcome !== "interrupted") {
@@ -253,12 +268,31 @@ export class Client<C extends Cloud = Cloud> {
     return { argv, finish: (raw) => ({ ...this.#common("report", raw, argv), report: document("report", json(raw, argv, "report"), raw, argv) }) };
   }
 
-  #planExport(options: ExportOptions): Call<ExportResult> {
+  #planExport(options: ExportOptions): Call<ExportResult | ExportSchemaResult> {
     const kind = (options.schema ?? "inventory") as Kind;
     const argv = buildArgv("export", { ...options, schema: kind });
     return {
       argv,
-      finish: (raw) => ({ ...this.#common("export", raw, argv), kind, document: document(kind, json(raw, argv, "export"), raw, argv) }),
+      finish: (raw) => {
+        const common = this.#common("export", raw, argv);
+        // With `outFile` the binary writes there, and standard output is empty.
+        let file: string | undefined;
+        let text = raw.stdout;
+        if (options.outFile !== undefined) {
+          file = this.#path(options.outFile);
+          try {
+            text = readFileSync(file, "utf8");
+          } catch {
+            throw new InvalidOutput(`export wrote no file at ${file}`, output(raw, argv));
+          }
+        }
+        const data = json({ ...raw, stdout: text }, argv, "export");
+        if (options.printSchema) {
+          if (typeof data !== "object" || data === null || Array.isArray(data)) throw new InvalidOutput("export: the output is not a JSON Schema", output(raw, argv));
+          return { ...common, kind, schema: data as Record<string, unknown>, file };
+        }
+        return { ...common, kind, document: document(kind, data, raw, argv), file };
+      },
     };
   }
 
@@ -284,13 +318,13 @@ export class Client<C extends Cloud = Cloud> {
     return this.#execute(this.#planImport(options));
   }
 
-  /** Run `arkwarden-import drift` and read drift.json. */
+  /** Run `arkwarden-import drift` and read drift.json. A root that couldn't be checked throws CouldNotRun, whose `document` is what was written for the others. */
   async drift(options: DriftOptions = {}): Promise<DriftResult> {
     const { document: drift, ...rest } = await this.#execute(this.#planDocument("drift", options));
     return { ...rest, drift };
   }
 
-  /** Run `arkwarden-import verify`: the checks of the verification gate for each root. */
+  /** Run `arkwarden-import verify`: the checks of the verification gate for each root. A root that couldn't be checked throws CouldNotRun, whose `document` is what was written for the others. */
   async verify(options: VerifyOptions = {}): Promise<VerifyResult> {
     const { document: roots, ...rest } = await this.#execute(this.#planDocument("verify", options));
     return { ...rest, roots };
@@ -301,8 +335,15 @@ export class Client<C extends Cloud = Cloud> {
     return this.#execute(this.#planReport(options));
   }
 
-  /** Run `arkwarden-import export` (`schema` says which document; inventory by default) and return it, typed. */
-  async export(options: ExportOptions = {}): Promise<ExportResult> {
+  /**
+   * Run `arkwarden-import export` (`schema` says which document; inventory by default) and return it,
+   * typed. With `outFile` the binary writes the document there and it is read back; with
+   * `printSchema: true` the result has the JSON Schema of the document, not the document.
+   */
+  export(options: ExportOptions & { printSchema: true }): Promise<ExportSchemaResult>;
+  export(options?: ExportOptions & { printSchema?: false }): Promise<ExportResult>;
+  export(options: ExportOptions): Promise<ExportResult | ExportSchemaResult>;
+  async export(options: ExportOptions = {}): Promise<ExportResult | ExportSchemaResult> {
     return this.#execute(this.#planExport(options));
   }
 
@@ -338,7 +379,10 @@ export class Client<C extends Cloud = Cloud> {
     return this.#executeSync(this.#planReport(options));
   }
 
-  exportSync(options: ExportOptions = {}): ExportResult {
+  exportSync(options: ExportOptions & { printSchema: true }): ExportSchemaResult;
+  exportSync(options?: ExportOptions & { printSchema?: false }): ExportResult;
+  exportSync(options: ExportOptions): ExportResult | ExportSchemaResult;
+  exportSync(options: ExportOptions = {}): ExportResult | ExportSchemaResult {
     return this.#executeSync(this.#planExport(options));
   }
 }

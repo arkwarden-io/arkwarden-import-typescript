@@ -1,8 +1,10 @@
 // Copyright 2026 Gabriel Ignat
 // SPDX-License-Identifier: Apache-2.0
 
-import { spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { win32 } from "node:path";
 import { createInterface } from "node:readline";
+import { envValue } from "./binary.js";
 import { BinaryNotFound } from "./errors.js";
 
 /** Called with each line of stderr (without the newline) as it arrives. */
@@ -12,10 +14,16 @@ export interface RunOptions {
   env?: Record<string, string | undefined> | undefined;
   cwd?: string | undefined;
   onStderr?: StderrCallback | undefined;
-  /** Milliseconds a command may take; it is stopped as Ctrl-C would stop it, then killed. */
+  /**
+   * Milliseconds a command may take. Then it is asked to stop, as SIGTERM does, and killed if it
+   * has not by `graceMs`. On Windows it is ended at once, with the processes it started: a Node
+   * process cannot send it Ctrl-C there, and the binary writes its report only when it gets one.
+   */
   timeout?: number | undefined;
-  /** Aborting it stops the command. */
+  /** Aborting it stops the command, as `timeout` does. */
   signal?: AbortSignal | undefined;
+  /** Milliseconds a command gets to stop after it was asked to, before it is killed (default 10 seconds). */
+  graceMs?: number | undefined;
 }
 
 export interface Raw {
@@ -24,7 +32,7 @@ export interface Raw {
   stderr: string;
 }
 
-/** Seconds a command gets to stop after it was asked to, before it is killed. */
+/** Milliseconds a command gets to stop after it was asked to, before it is killed. */
 const GRACE_MS = 10_000;
 
 const SIGNAL_EXIT: Record<string, number> = { SIGINT: 130, SIGTERM: 143 };
@@ -56,11 +64,18 @@ export function run(binary: string, args: readonly string[], options: RunOptions
 
     let killTimer: NodeJS.Timeout | undefined;
     let failure: Error | undefined;
+    let stopping = false;
     const stop = (why: Error): void => {
       if (child.exitCode !== null || child.signalCode !== null) return;
       failure ??= why;
+      if (stopping) return;
+      stopping = true;
+      if (process.platform === "win32") {
+        killTree(child);
+        return;
+      }
       child.kill("SIGTERM");
-      killTimer = setTimeout(() => child.kill("SIGKILL"), GRACE_MS);
+      killTimer = setTimeout(() => child.kill("SIGKILL"), options.graceMs ?? GRACE_MS);
     };
     const timer = options.timeout === undefined ? undefined : setTimeout(() => stop(new Error(`timed out after ${options.timeout}ms`)), options.timeout);
     const onAbort = (): void => stop(new Error("aborted"));
@@ -87,15 +102,106 @@ export function run(binary: string, args: readonly string[], options: RunOptions
   });
 }
 
-/** The same, waiting for the command. stderr is delivered to the callback when it has ended. */
+/**
+ * End a command and the processes it started, at once. Node's `kill` is TerminateProcess on
+ * Windows, which leaves Terraform, which the binary runs, orphaned.
+ */
+function killTree(child: ChildProcess): void {
+  const alive = (): boolean => child.exitCode === null && child.signalCode === null;
+  if (child.pid === undefined) return;
+  // By its full path, from System32: Windows would otherwise look in the working directory, the
+  // repository being imported, first.
+  const system32 = win32.join(envValue(process.env, "SystemRoot") ?? "C:\\Windows", "System32");
+  const killer = spawn(win32.join(system32, "taskkill.exe"), ["/pid", String(child.pid), "/t", "/f"], {
+    cwd: system32,
+    stdio: "ignore",
+    windowsHide: true,
+  });
+  killer.on("error", () => {
+    if (alive()) child.kill();
+  });
+  killer.on("exit", (code) => {
+    if (code !== 0 && alive()) child.kill();
+  });
+}
+
+// A synchronous call cannot wait for a command and watch the clock at once, so one with a timeout
+// runs `run` above in a Node process of its own, which does both, and reads what it prints.
+const RUNNER = `
+import { readFileSync } from "node:fs";
+const { url, binary, args, options } = JSON.parse(readFileSync(0, "utf8"));
+for (const [key, value] of Object.entries(options.env ?? {})) if (value === null) options.env[key] = undefined;
+const { run } = await import(url);
+let result;
+try {
+  result = { raw: await run(binary, args, options) };
+} catch (e) {
+  result = { error: { name: e.name, message: e.message, code: e.code } };
+}
+process.stdout.write(JSON.stringify(result));
+`;
+
+type RunnerResult = { raw: Raw } | { error: { name: string; message: string; code?: string } };
+
+/** Run the binary in a watching process that asks it to stop, then kills it, when the timeout has passed. */
+function runWatched(binary: string, args: readonly string[], options: RunOptions & { timeout: number }): Raw {
+  const grace = options.graceMs ?? GRACE_MS;
+  const payload = {
+    url: import.meta.url,
+    binary,
+    args,
+    options: {
+      env: Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, v ?? null])),
+      cwd: options.cwd,
+      timeout: options.timeout,
+      graceMs: grace,
+    },
+  };
+  const done = spawnSync(process.execPath, ["--input-type=module", "-e", RUNNER], {
+    input: JSON.stringify(payload),
+    stdio: ["pipe", "pipe", "pipe"],
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+    encoding: "utf8",
+    maxBuffer: 1 << 30,
+    // only if the watching process itself hangs
+    timeout: options.timeout + grace + 5_000,
+    killSignal: "SIGKILL",
+  });
+  if (done.error) {
+    if ((done.error as NodeJS.ErrnoException).code === "ETIMEDOUT") throw new Error(`timed out after ${options.timeout}ms`);
+    throw done.error;
+  }
+  let result: RunnerResult;
+  try {
+    result = JSON.parse(done.stdout) as RunnerResult;
+  } catch {
+    throw new Error(`could not run ${binary}: ${done.stderr.trim() || `the process that watches it ended with ${String(done.status)}`}`);
+  }
+  if ("error" in result) {
+    const { name, message, code } = result.error;
+    if (name === "BinaryNotFound") throw new BinaryNotFound(message);
+    throw Object.assign(new Error(message), code !== undefined ? { code } : {});
+  }
+  return result.raw;
+}
+
+/**
+ * The same, waiting for the command. stderr is delivered to the callback when it has ended. A
+ * command that is over its `timeout` is stopped the way the async one is, and killed after
+ * `graceMs` if it ignores that.
+ */
 export function runSync(binary: string, args: readonly string[], options: RunOptions = {}): Raw {
+  if (options.timeout !== undefined) {
+    const raw = runWatched(binary, args, { ...options, timeout: options.timeout });
+    if (options.onStderr) for (const line of raw.stderr.split("\n").slice(0, -1)) options.onStderr(line);
+    return raw;
+  }
   const done = spawnSync(binary, [...args], {
     stdio: ["ignore", "pipe", "pipe"],
     env: environment(options.env),
     encoding: "utf8",
     maxBuffer: 1 << 30,
     ...(options.cwd !== undefined ? { cwd: options.cwd } : {}),
-    ...(options.timeout !== undefined ? { timeout: options.timeout, killSignal: "SIGTERM" as const } : {}),
   });
   if (done.error) {
     const e = done.error as NodeJS.ErrnoException;

@@ -40,7 +40,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Download the release's archives and check them: the cosign signature of the checksum file, each archive
+  # Check that the schemas, the command contract and the conformance cases vendored here are the ones
+  # of the release (a package built from others would reject its documents), then download the
+  # release's archives and check them: the cosign signature of the checksum file, each archive
   # against it, and each archive's build provenance. Nothing leaves this job unverified.
   fetch:
     runs-on: ubuntu-latest
@@ -64,6 +66,11 @@ jobs:
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]] || { echo "::error::not a release tag: $TAG"; exit 1; }
           echo "version=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Check the vendored schemas, contract and cases are the ones of this release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.version }}
+        run: python scripts/check-vendored --ref "$TAG"
       - name: Download and verify the archives
         env:
           GH_TOKEN: ${{ github.token }}

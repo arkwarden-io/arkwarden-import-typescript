@@ -22,6 +22,7 @@ export const VERSION_JSON = {
 
 // A stand-in for the binary. `version` prints $STUB_VERSION; any other command logs its arguments to
 // $STUB_LOG, prints $STUB_STDOUT (a file) to stdout and $STUB_STDERR (a file) to stderr, and exits $STUB_EXIT.
+// With $STUB_SLEEP it waits that many 50ms steps first, stopping on SIGTERM unless $STUB_IGNORE_TERM is set.
 const STUB = `#!/bin/sh
 if [ "$1" = "version" ]; then
   [ -n "$STUB_LOG" ] && echo "version" >> "$STUB_LOG"
@@ -32,6 +33,7 @@ if [ -n "$STUB_LOG" ]; then
   { for a in "$@"; do printf '%s\\n' "$a"; done; echo "--"; } >> "$STUB_LOG"
 fi
 [ -n "$STUB_SLEEP" ] && { trap 'exit 143' TERM; trap 'exit 130' INT; }
+[ -n "$STUB_IGNORE_TERM" ] && trap '' TERM
 [ -n "$STUB_PIDFILE" ] && echo $$ > "$STUB_PIDFILE"
 [ -n "$STUB_SLEEP" ] && { i=0; while [ $i -lt $STUB_SLEEP ]; do sleep 0.05; i=$((i+1)); done; }
 [ -n "$STUB_STDERR" ] && cat "$STUB_STDERR" >&2
