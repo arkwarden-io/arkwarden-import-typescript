@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
+import { envValue, packaged } from "../src/binary.js";
 import {
   BinaryNotFound,
   CouldNotRun,
@@ -210,6 +211,67 @@ describe("finding the binary", posix, () => {
     const empty = mkdtempSync(join(tmpdir(), "ak-empty-"));
     assert.throws(() => findBinary("google", { env: { PATH: empty } }), (err: Error) => err instanceof BinaryNotFound && /npm install @arkwarden\/import-google/.test(err.message));
     await assert.rejects(createClient("aws", { binary: join(empty, "missing") }).version(), BinaryNotFound);
+  });
+});
+
+describe("environment variable names", () => {
+  it("are case-insensitive on Windows only", () => {
+    assert.equal(envValue({ Path: "C:\\bin" }, "PATH", "win32"), "C:\\bin");
+    assert.equal(envValue({ Path: "/bin" }, "PATH", "linux"), undefined);
+    assert.equal(envValue({ PATH: "/bin" }, "PATH", "linux"), "/bin");
+  });
+
+  it("take the spelling added last on Windows", () => {
+    assert.equal(envValue({ Path: "first", PATH: "last" }, "PATH", "win32"), "last");
+    assert.equal(envValue({ PATH: "first", Path: "last" }, "PATH", "win32"), "last");
+    assert.equal(envValue({ PATH: "set", Path: undefined }, "PATH", "win32"), "set");
+  });
+
+  it("let a client on Windows find the binary on a PATH spelled Path", { skip: process.platform !== "win32" && "Windows only" }, () => {
+    const dir = mkdtempSync(join(tmpdir(), "ak-path-"));
+    const exe = join(dir, "arkwarden-import.exe");
+    copyFileSync(process.execPath, exe);
+    // what the client builds: process.env's own spelling of the name, plus the variables it is given
+    const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toUpperCase() !== "PATH")), Path: dir };
+    assert.equal(findBinary("google", { env }), exe);
+  });
+});
+
+describe("the binary package of a cloud", () => {
+  const notFound = (what: string): Error => Object.assign(new Error(`Cannot find module '${what}'\nRequire stack:\n- x.js`), { code: "MODULE_NOT_FOUND" });
+
+  it("is not installed when its own module is not found", () => {
+    assert.equal(packaged("aws", () => { throw notFound("@arkwarden/import-aws"); }), undefined);
+  });
+
+  it("is a problem when the package fails for another reason", () => {
+    assert.throws(() => packaged("aws", () => { throw notFound("some-dependency"); }), /some-dependency/);
+    assert.throws(() => packaged("aws", () => { throw new SyntaxError("broken"); }), SyntaxError);
+  });
+
+  it("returns the error of a package that cannot say where its binary is", () => {
+    const cause = new Error("@arkwarden/import-aws-linux-x64 is not installed");
+    const found = packaged("aws", () => ({ binaryPath: () => { throw cause; } }));
+    assert.deepEqual(found, { error: cause });
+    assert.deepEqual(packaged("aws", () => ({ binaryPath: () => "/x/arkwarden-import" })), { path: "/x/arkwarden-import" });
+  });
+
+  it("reports why the binary is missing instead of saying to install the package that is installed", () => {
+    const cause = new Error("@arkwarden/import-aws-linux-x64 is not installed: run npm install again");
+    const empty = mkdtempSync(join(tmpdir(), "ak-empty-"));
+    const load = () => ({ binaryPath: () => { throw cause; } });
+    assert.throws(
+      () => findBinary("aws", { env: { PATH: empty }, load }),
+      (err: Error) => err instanceof BinaryNotFound && /run npm install again/.test(err.message) && !/install one with/.test(err.message) && err.cause === cause,
+    );
+    assert.throws(() => findBinary(undefined, { env: { PATH: empty }, load }), (err: Error) => err instanceof BinaryNotFound && err.cause === cause);
+  });
+
+  it("still lets PATH or the environment variable stand in for a broken package", { skip: process.platform === "win32" && "the stand-in binary is a shell script" }, () => {
+    const stub = new Stub();
+    const load = () => ({ binaryPath: () => { throw new Error("no platform package"); } });
+    assert.equal(findBinary("aws", { env: { PATH: stub.work }, load }), stub.path);
+    assert.equal(findBinary("aws", { env: { ARKWARDEN_IMPORT_BINARY: "/x/y" }, load }), "/x/y");
   });
 });
 
