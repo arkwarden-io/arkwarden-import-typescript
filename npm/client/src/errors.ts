@@ -1,6 +1,8 @@
 // Copyright 2026 Gabriel Ignat
 // SPDX-License-Identifier: Apache-2.0
 
+import type { Documents } from "@arkwarden/import-types";
+
 /** Every error of this package is one. */
 export class ArkwardenImportError extends Error {
   override name = "ArkwardenImportError";
@@ -54,9 +56,17 @@ export class CommandFailed extends ArkwardenImportError implements CommandOutput
 /**
  * The command exited with 2: no credentials, no Terraform, a flag it rejects, or another
  * error before or while it ran. Its output may be missing, or an earlier run's.
+ *
+ * `drift` and `verify` also exit with 2 when some root couldn't be checked, and still write the
+ * document for the others: `document` has it, when the command printed one.
  */
 export class CouldNotRun extends CommandFailed {
   override name = "CouldNotRun";
+  readonly document: Documents["drift"] | Documents["verify"] | undefined;
+  constructor(message: string, output: CommandOutput, document?: Documents["drift"] | Documents["verify"]) {
+    super(message, output);
+    this.document = document;
+  }
 }
 
 /** An exit code the command is not documented to have. */

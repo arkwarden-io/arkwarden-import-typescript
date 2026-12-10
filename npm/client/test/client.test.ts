@@ -105,6 +105,32 @@ describe("results and exit codes", posix, () => {
     assert.deepEqual(result.roots?.map((r) => r.path), ["aws/1/eu-west-2", "aws/eu-west-2"]);
   });
 
+  it("keeps the document of the roots drift and verify could check when another could not be", async () => {
+    for (const [command, file] of [["drift", "drift/full.json"], ["verify", "verify/sample.json"]] as const) {
+      const stdout = document(file);
+      const partial = await make(new Stub(), { stdout, exit: 2, stderr: "aws/1/global: init failed\n" })[command]({ out: "infra" }).then(
+        () => assert.fail("must throw"),
+        (err: unknown) => {
+          assert.ok(err instanceof CouldNotRun);
+          assert.equal(err.exitCode, 2);
+          assert.match(err.stderr, /init failed/);
+          return err.document;
+        },
+      );
+      assert.deepEqual(partial, JSON.parse(stdout));
+      assert.throws(() => make(new Stub(), { stdout, exit: 2 })[`${command}Sync`]({ out: "infra" }), (err: unknown) => err instanceof CouldNotRun && err.document !== undefined);
+    }
+  });
+
+  it("has no document when drift or verify exit 2 without one, or with output that is not one", async () => {
+    for (const stdout of ["", "Checking...\n", '{"roots": 1}']) {
+      for (const command of ["drift", "verify"] as const) {
+        await assert.rejects(make(new Stub(), { stdout, exit: 2 })[command](), (err: unknown) => err instanceof CouldNotRun && err.document === undefined);
+      }
+    }
+    await assert.rejects(make(new Stub(), { stdout: document("report/full.json"), exit: 2 }).import(), (err: unknown) => err instanceof CouldNotRun && err.document === undefined);
+  });
+
   it("report reads an output directory", async () => {
     const stub = new Stub();
     const result = await make(stub, { stdout: document("report/full.json") }).report({ out: "infra" });
