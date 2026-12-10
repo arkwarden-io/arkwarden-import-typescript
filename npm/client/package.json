@@ -5,6 +5,8 @@
   "license": "Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/arkwarden-io/arkwarden-import-typescript.git", "directory": "npm/client" },
   "homepage": "https://github.com/arkwarden-io/arkwarden-import-typescript#readme",
+  "bugs": { "url": "https://github.com/arkwarden-io/arkwarden-import-typescript/issues" },
+  "author": "Gabriel Ignat",
   "keywords": ["arkwarden", "terraform", "opentofu", "import", "client"],
   "type": "module",
   "engines": { "node": ">=22" },
