@@ -45,9 +45,11 @@ export interface ClientConfig {
   /** Called with each line of the binary's log as it arrives (when the command ends, for the `*Sync` methods). */
   onStderr?: StderrCallback;
   /**
-   * Milliseconds a command may take. Then it is asked to stop, as a terminated process is (SIGTERM),
-   * so that it writes its report, and killed ten seconds later if it has not. On Windows it is ended
-   * at once, with the processes it started, and writes nothing more.
+   * Milliseconds a command may take. Then it is asked to stop, so that it writes its report: its
+   * stdin is closed, which a binary that supports ARKWARDEN_IMPORT_STOP_ON_STDIN_CLOSE (the client
+   * sets it) takes as Ctrl-C, on Windows too, and an older one is sent SIGTERM. It is killed ten
+   * seconds later if it has not stopped (on Windows with the processes it started, which an older
+   * binary leaves no report for).
    */
   timeout?: number;
   /** Aborting it stops the command, as `timeout` does (async methods). */
