@@ -192,6 +192,7 @@ export interface DiscoverAwsOptions {
   regenerate?: boolean;
   regions?: string[];
   removeGone?: boolean;
+  report?: boolean;
   reportTags?: string[];
   resourceExplorer?: boolean;
   resume?: boolean;
@@ -250,6 +251,7 @@ export interface DiscoverAzureOptions {
   rateLimit?: number;
   regenerate?: boolean;
   removeGone?: boolean;
+  report?: boolean;
   reportTags?: string[];
   resourceGroup?: string[];
   resume?: boolean;
@@ -311,6 +313,7 @@ export interface DiscoverGoogleOptions {
   regenerate?: boolean;
   regions?: string[];
   removeGone?: boolean;
+  report?: boolean;
   reportTags?: string[];
   resume?: boolean;
   reuseInventory?: boolean;
@@ -351,6 +354,20 @@ export interface DriftOptions {
   untrustedRoots?: boolean;
   verbose?: boolean;
   writeDecisions?: string;
+}
+
+/** The flags of `arkwarden-import estate`. */
+export interface EstateOptions {
+  format?: string;
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
+  out?: string;
+  outSelection?: string;
+  scope?: string[];
+  selectTop?: number;
+  selection?: string;
+  top?: number;
+  verbose?: boolean;
 }
 
 /** The flags of `arkwarden-import export`. */
@@ -636,6 +653,16 @@ export interface PickOptions {
   verbose?: boolean;
 }
 
+/** The flags of `arkwarden-import policy`. */
+export interface PolicyOptions {
+  format?: string;
+  liftHashicorpHold?: boolean;
+  minReleaseAge?: string;
+  policy?: string[];
+  selection?: string;
+  verbose?: boolean;
+}
+
 /** The flags of `arkwarden-import report`. */
 export interface ReportOptions {
   format?: string;
@@ -872,6 +899,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     regenerate: ["regenerate", "bool"],
     regions: ["regions", "stringSlice"],
     removeGone: ["remove-gone", "bool"],
+    report: ["report", "bool"],
     reportTags: ["report-tags", "stringSlice"],
     resourceExplorer: ["resource-explorer", "bool"],
     resume: ["resume", "bool"],
@@ -928,6 +956,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     rateLimit: ["rate-limit", "float64"],
     regenerate: ["regenerate", "bool"],
     removeGone: ["remove-gone", "bool"],
+    report: ["report", "bool"],
     reportTags: ["report-tags", "stringSlice"],
     resourceGroup: ["resource-group", "stringSlice"],
     resume: ["resume", "bool"],
@@ -987,6 +1016,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     regenerate: ["regenerate", "bool"],
     regions: ["regions", "stringSlice"],
     removeGone: ["remove-gone", "bool"],
+    report: ["report", "bool"],
     reportTags: ["report-tags", "stringSlice"],
     resume: ["resume", "bool"],
     reuseInventory: ["reuse-inventory", "bool"],
@@ -1025,6 +1055,18 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
     writeDecisions: ["write-decisions", "file"],
+  },
+  "estate": {
+    format: ["format", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
+    out: ["out", "string"],
+    outSelection: ["out-selection", "string"],
+    scope: ["scope", "stringSlice"],
+    selectTop: ["select-top", "int"],
+    selection: ["selection", "string"],
+    top: ["top", "int"],
+    verbose: ["verbose", "bool"],
   },
   "export": {
     command: ["command", "string"],
@@ -1290,6 +1332,14 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     minReleaseAge: ["min-release-age", "duration"],
     ownerKeys: ["owner-keys", "stringSlice"],
+    selection: ["selection", "string"],
+    verbose: ["verbose", "bool"],
+  },
+  "policy": {
+    format: ["format", "string"],
+    liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
+    minReleaseAge: ["min-release-age", "duration"],
+    policy: ["policy", "stringSlice"],
     selection: ["selection", "string"],
     verbose: ["verbose", "bool"],
   },

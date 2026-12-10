@@ -21,6 +21,23 @@ export type Rule1 = {
 export interface Selection {
   version: 1;
   /**
+   * Which policies judged the entries last, when arkwarden-import discover --policy or arkwarden-import policy did: the findings are on the entries.
+   */
+  policy?: {
+    /**
+     * sha256 over the policy files and the engine's release. A policy that changes, or another conftest or OPA, gives another digest: findings under the old one are stale.
+     */
+    digest: string;
+    /**
+     * sha256 over what the policies saw of the entries: their tags (as written to the file), scope, service, include, reason and the rest of the policy input. A hand edit of an entry that a policy sees changes it: findings under the old one are stale, and arkwarden-import policy judges again.
+     */
+    inputs: string;
+    /**
+     * The conftest and OPA releases that judged, for people.
+     */
+    engine: string;
+  };
+  /**
    * Decides the resources that neither the entries nor the rules decide, such as resources created since discover ran.
    */
   defaults?: {
@@ -75,6 +92,24 @@ export interface Resource {
    * For people; arkwarden-import keeps it.
    */
   note?: string;
+  /**
+   * What the policies said about the entry the last time they judged it, sorted by rule and message. Advice only: it never changes include.
+   */
+  policy?: {
+    /**
+     * The rule's name: the rule key of the object the policy returns, else inventory.
+     */
+    rule: string;
+    /**
+     * deny for a deny rule, warn for a warn rule.
+     */
+    level: "deny" | "warn";
+    message: string;
+    /**
+     * inventory: judged from the entry alone, before any provider read.
+     */
+    stage: "inventory";
+  }[];
   /**
    * Marks a resource discover found after the file was first written; remove the mark once the entry is reviewed.
    */
