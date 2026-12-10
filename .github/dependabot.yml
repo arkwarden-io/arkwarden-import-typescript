@@ -1,0 +1,45 @@
+# Copyright 2026 Gabriel Ignat
+# SPDX-License-Identifier: Apache-2.0
+
+version: 2
+# A cooldown holds back a version update until the release is a few days
+# old, as malicious or yanked releases of an action or a package are usually
+# caught within days: 7 days for everything here. Security updates aren't
+# held back. The vendored files (upstream/, conformance/) are copies of
+# arkwarden-io/arkwarden-import's and change there first, so they are not
+# watched here.
+updates:
+  # The workflows' actions, pinned by commit.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7
+
+  # The tools that build and test the packages (the root package.json) and
+  # the dependencies of the two published packages, in one lockfile.
+  - package-ecosystem: npm
+    directories: ["/", "/npm/types", "/npm/client"]
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7
+
+  # pytest and ruff, which the packaging tests and the lint of the scripts
+  # use (requirements-dev.txt).
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7
