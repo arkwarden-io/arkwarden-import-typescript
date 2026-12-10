@@ -4,17 +4,17 @@
 import type { Documents } from "@arkwarden/import-types";
 
 /** Every error of this package is one. */
-export class ArkwardenImportError extends Error {
-  override name = "ArkwardenImportError";
+export class ArkWardenImportError extends Error {
+  override name = "ArkWardenImportError";
 }
 
 /** There is no arkwarden-import binary to run. */
-export class BinaryNotFound extends ArkwardenImportError {
+export class BinaryNotFound extends ArkWardenImportError {
   override name = "BinaryNotFound";
 }
 
 /** The binary speaks another version of the contract than this client does. */
-export class UnsupportedContract extends ArkwardenImportError {
+export class UnsupportedContract extends ArkWardenImportError {
   override name = "UnsupportedContract";
   constructor(
     readonly binary: string,
@@ -37,7 +37,7 @@ export interface CommandOutput {
 }
 
 /** A command ended in a way that is not one of its results. */
-export class CommandFailed extends ArkwardenImportError implements CommandOutput {
+export class CommandFailed extends ArkWardenImportError implements CommandOutput {
   override name = "CommandFailed";
   readonly argv: readonly string[];
   readonly exitCode: number;
