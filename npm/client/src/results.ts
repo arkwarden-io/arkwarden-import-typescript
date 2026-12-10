@@ -72,4 +72,15 @@ export interface ExportResult<K extends Kind = Kind> extends Result {
   kind: K;
   /** The document the schema names. */
   document: Documents[K];
+  /** Where the binary wrote it, with `outFile`; undefined if it came on standard output. */
+  file: string | undefined;
+}
+
+/** What `export` gives with `printSchema`: the JSON Schema of the document `schema` names, not the document. */
+export interface ExportSchemaResult extends Result {
+  kind: Kind;
+  /** The JSON Schema. */
+  schema: Record<string, unknown>;
+  /** Where the binary wrote it, with `outFile`; undefined if it came on standard output. */
+  file: string | undefined;
 }

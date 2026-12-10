@@ -20,6 +20,7 @@ export type {
   DiscoverResult,
   DriftResult,
   ExportResult,
+  ExportSchemaResult,
   ImportResult,
   Outcome,
   ReportResult,

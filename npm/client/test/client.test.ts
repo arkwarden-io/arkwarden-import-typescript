@@ -148,6 +148,43 @@ describe("results and exit codes", posix, () => {
     assert.deepEqual(stub.calls().at(-1), ["export", "--schema=inventory"]);
   });
 
+  it("export reads the document back from outFile, which the binary writes instead of standard output", async () => {
+    const stub = new Stub();
+    const work = mkdtempSync(join(tmpdir(), "ak-cwd-"));
+    const extra = { STUB_WRITE: join(DOCUMENTS, "inventory", "full.json"), STUB_WRITE_TO: join(work, "inventory.json") };
+    const client = make(stub, { stdout: "", extra }, { cwd: work });
+    const result = await client.export({ schema: "inventory", out: "infra", outFile: "inventory.json" });
+    assert.equal(result.kind, "inventory");
+    assert.equal(result.file, join(work, "inventory.json"));
+    assert.deepEqual(result.document, JSON.parse(document("inventory/full.json")));
+    assert.deepEqual(stub.calls().at(-1), ["export", "--schema=inventory", "--out=infra", "--out-file=inventory.json"]);
+    assert.equal(client.exportSync({ outFile: "inventory.json" }).file, join(work, "inventory.json"));
+    assert.equal((await make(new Stub(), { stdout: document("inventory/full.json") }).export()).file, undefined);
+  });
+
+  it("export throws InvalidOutput when the file outFile names was not written", async () => {
+    const work = mkdtempSync(join(tmpdir(), "ak-cwd-"));
+    await assert.rejects(make(new Stub(), { stdout: "" }, { cwd: work }).export({ outFile: "missing.json" }), (err: unknown) => err instanceof InvalidOutput && /missing\.json/.test(err.message));
+  });
+
+  it("export with printSchema returns the JSON Schema, not a document", async () => {
+    const schema = { $schema: "https://json-schema.org/draft/2020-12/schema", title: "Inventory", type: "object" };
+    const stub = new Stub();
+    const result = await make(stub, { stdout: JSON.stringify(schema) }).export({ schema: "inventory", printSchema: true });
+    assert.deepEqual(result.schema, schema);
+    assert.equal(result.kind, "inventory");
+    assert.deepEqual(stub.calls().at(-1), ["export", "--schema=inventory", "--print-schema=true"]);
+    assert.deepEqual(make(new Stub(), { stdout: JSON.stringify(schema) }).exportSync({ printSchema: true }).schema, schema);
+    await assert.rejects(make(new Stub(), { stdout: "[1]" }).export({ printSchema: true }), InvalidOutput);
+
+    const work = mkdtempSync(join(tmpdir(), "ak-cwd-"));
+    writeFileSync(join(work, "schema-in.json"), JSON.stringify(schema));
+    const extra = { STUB_WRITE: join(work, "schema-in.json"), STUB_WRITE_TO: join(work, "inventory.schema.json") };
+    const toFile = await make(new Stub(), { stdout: "", extra }, { cwd: work }).export({ printSchema: true, outFile: "inventory.schema.json" });
+    assert.deepEqual(toFile.schema, schema);
+    assert.equal(toFile.file, join(work, "inventory.schema.json"));
+  });
+
   it("discover opens no picker and reads the selection file", async () => {
     const stub = new Stub();
     const work = mkdtempSync(join(tmpdir(), "ak-cwd-"));

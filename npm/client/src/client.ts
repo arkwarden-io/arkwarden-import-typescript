@@ -22,6 +22,7 @@ import {
   type DiscoverResult,
   type DriftResult,
   type ExportResult,
+  type ExportSchemaResult,
   type ImportResult,
   type Outcome,
   type ReportResult,
@@ -263,12 +264,31 @@ export class Client<C extends Cloud = Cloud> {
     return { argv, finish: (raw) => ({ ...this.#common("report", raw, argv), report: document("report", json(raw, argv, "report"), raw, argv) }) };
   }
 
-  #planExport(options: ExportOptions): Call<ExportResult> {
+  #planExport(options: ExportOptions): Call<ExportResult | ExportSchemaResult> {
     const kind = (options.schema ?? "inventory") as Kind;
     const argv = buildArgv("export", { ...options, schema: kind });
     return {
       argv,
-      finish: (raw) => ({ ...this.#common("export", raw, argv), kind, document: document(kind, json(raw, argv, "export"), raw, argv) }),
+      finish: (raw) => {
+        const common = this.#common("export", raw, argv);
+        // With `outFile` the binary writes there, and standard output is empty.
+        let file: string | undefined;
+        let text = raw.stdout;
+        if (options.outFile !== undefined) {
+          file = this.#path(options.outFile);
+          try {
+            text = readFileSync(file, "utf8");
+          } catch {
+            throw new InvalidOutput(`export wrote no file at ${file}`, output(raw, argv));
+          }
+        }
+        const data = json({ ...raw, stdout: text }, argv, "export");
+        if (options.printSchema) {
+          if (typeof data !== "object" || data === null || Array.isArray(data)) throw new InvalidOutput("export: the output is not a JSON Schema", output(raw, argv));
+          return { ...common, kind, schema: data as Record<string, unknown>, file };
+        }
+        return { ...common, kind, document: document(kind, data, raw, argv), file };
+      },
     };
   }
 
@@ -311,8 +331,15 @@ export class Client<C extends Cloud = Cloud> {
     return this.#execute(this.#planReport(options));
   }
 
-  /** Run `arkwarden-import export` (`schema` says which document; inventory by default) and return it, typed. */
-  async export(options: ExportOptions = {}): Promise<ExportResult> {
+  /**
+   * Run `arkwarden-import export` (`schema` says which document; inventory by default) and return it,
+   * typed. With `outFile` the binary writes the document there and it is read back; with
+   * `printSchema: true` the result has the JSON Schema of the document, not the document.
+   */
+  export(options: ExportOptions & { printSchema: true }): Promise<ExportSchemaResult>;
+  export(options?: ExportOptions & { printSchema?: false }): Promise<ExportResult>;
+  export(options: ExportOptions): Promise<ExportResult | ExportSchemaResult>;
+  async export(options: ExportOptions = {}): Promise<ExportResult | ExportSchemaResult> {
     return this.#execute(this.#planExport(options));
   }
 
@@ -348,7 +375,10 @@ export class Client<C extends Cloud = Cloud> {
     return this.#executeSync(this.#planReport(options));
   }
 
-  exportSync(options: ExportOptions = {}): ExportResult {
+  exportSync(options: ExportOptions & { printSchema: true }): ExportSchemaResult;
+  exportSync(options?: ExportOptions & { printSchema?: false }): ExportResult;
+  exportSync(options: ExportOptions): ExportResult | ExportSchemaResult;
+  exportSync(options: ExportOptions = {}): ExportResult | ExportSchemaResult {
     return this.#executeSync(this.#planExport(options));
   }
 }
