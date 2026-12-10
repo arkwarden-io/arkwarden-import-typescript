@@ -27,6 +27,8 @@ const DOCUMENTS = {
   "drift-summary": ["drift-summary-v1", "DriftSummary"],
   "ocsf-inventory": ["ocsf-inventory-v1", "OcsfInventory"],
   "ocsf-findings": ["ocsf-findings-v1", "OcsfFindings"],
+  estate: ["estate-v1", "Estate"],
+  "policy-input": ["policy-input-v1", "PolicyInput"],
 };
 
 const header = (source) =>

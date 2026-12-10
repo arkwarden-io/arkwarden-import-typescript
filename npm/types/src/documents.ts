@@ -3,6 +3,7 @@
 
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
+import type { Estate } from "./generated/models/estate.js";
 import type { Drift } from "./generated/models/drift.js";
 import type { DriftDecisions } from "./generated/models/drift-decisions.js";
 import type { DriftSummary } from "./generated/models/drift-summary.js";
@@ -11,6 +12,7 @@ import type { Graph } from "./generated/models/graph.js";
 import type { Inventory } from "./generated/models/inventory.js";
 import type { OcsfFindings } from "./generated/models/ocsf-findings.js";
 import type { OcsfInventory } from "./generated/models/ocsf-inventory.js";
+import type { PolicyInput } from "./generated/models/policy-input.js";
 import type { Report } from "./generated/models/report.js";
 import type { Run } from "./generated/models/run.js";
 import type { Selection } from "./generated/models/selection.js";
@@ -31,6 +33,8 @@ export interface Documents {
   "drift-summary": DriftSummary;
   "ocsf-inventory": OcsfInventory;
   "ocsf-findings": OcsfFindings;
+  estate: Estate;
+  "policy-input": PolicyInput;
 }
 
 export type Kind = keyof Documents;

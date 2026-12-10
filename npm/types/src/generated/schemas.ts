@@ -1501,6 +1501,32 @@ export const SCHEMAS: Record<string, object> = {
       "version": {
         "const": 1
       },
+      "policy": {
+        "description": "Which policies judged the entries last, when arkwarden-import discover --policy or arkwarden-import policy did: the findings are on the entries.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "digest",
+          "inputs",
+          "engine"
+        ],
+        "properties": {
+          "digest": {
+            "description": "sha256 over the policy files and the engine's release. A policy that changes, or another conftest or OPA, gives another digest: findings under the old one are stale.",
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "inputs": {
+            "description": "sha256 over what the policies saw of the entries: their tags (as written to the file), scope, service, include, reason and the rest of the policy input. A hand edit of an entry that a policy sees changes it: findings under the old one are stale, and arkwarden-import policy judges again.",
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "engine": {
+            "description": "The conftest and OPA releases that judged, for people.",
+            "type": "string"
+          }
+        }
+      },
       "defaults": {
         "description": "Decides the resources that neither the entries nor the rules decide, such as resources created since discover ran.",
         "type": "object",
@@ -1706,6 +1732,42 @@ export const SCHEMAS: Record<string, object> = {
           "note": {
             "description": "For people; arkwarden-import keeps it.",
             "type": "string"
+          },
+          "policy": {
+            "description": "What the policies said about the entry the last time they judged it, sorted by rule and message. Advice only: it never changes include.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rule",
+                "level",
+                "message",
+                "stage"
+              ],
+              "properties": {
+                "rule": {
+                  "description": "The rule's name: the rule key of the object the policy returns, else inventory.",
+                  "type": "string"
+                },
+                "level": {
+                  "description": "deny for a deny rule, warn for a warn rule.",
+                  "enum": [
+                    "deny",
+                    "warn"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "stage": {
+                  "description": "inventory: judged from the entry alone, before any provider read.",
+                  "enum": [
+                    "inventory"
+                  ]
+                }
+              }
+            }
           },
           "new": {
             "description": "Marks a resource discover found after the file was first written; remove the mark once the entry is reviewed.",
@@ -4404,6 +4466,360 @@ export const SCHEMAS: Record<string, object> = {
           },
           "state_key": {
             "$ref": "#/$defs/text"
+          }
+        }
+      }
+    }
+  },
+  "estate": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/estate-v1.schema.json",
+    "title": "arkwarden-import estate ranking, version 1",
+    "description": "What arkwarden-import estate prints with --format json: the resources discover listed, counted by what manages them (in total and for each scope: provider, account and region, or subscription or project), how whole the listing of each scope was, and the unmanaged resources ranked by what their type is, as many as --top keeps. Every key but those marked optional is always there: a coverage with nothing to count is null, and ranking, scopes and unmanaged_by_type are [] when empty, never null. Names and IDs are as the selection file has them; tags and attributes are never in it.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "schema_version",
+      "totals",
+      "unmanaged_by_tier",
+      "scopes",
+      "unmanaged_by_type",
+      "ranking"
+    ],
+    "properties": {
+      "schema_version": {
+        "const": 1
+      },
+      "totals": {
+        "$ref": "#/$defs/counts"
+      },
+      "unmanaged_by_tier": {
+        "$ref": "#/$defs/tierCounts"
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/scope"
+        }
+      },
+      "unmanaged_by_type": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/typeCount"
+        }
+      },
+      "ranking": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/ranked"
+        }
+      }
+    },
+    "$defs": {
+      "tier": {
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low"
+        ]
+      },
+      "count": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "counts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "listed",
+          "managed",
+          "other_iac",
+          "unmanaged",
+          "cloud_managed",
+          "excluded",
+          "coverage_percent"
+        ],
+        "properties": {
+          "listed": {
+            "$ref": "#/$defs/count"
+          },
+          "managed": {
+            "$ref": "#/$defs/count"
+          },
+          "other_iac": {
+            "$ref": "#/$defs/count"
+          },
+          "unmanaged": {
+            "$ref": "#/$defs/count"
+          },
+          "cloud_managed": {
+            "$ref": "#/$defs/count"
+          },
+          "excluded": {
+            "$ref": "#/$defs/count"
+          },
+          "coverage_percent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "tierCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "critical",
+          "high",
+          "medium",
+          "low"
+        ],
+        "properties": {
+          "critical": {
+            "$ref": "#/$defs/count"
+          },
+          "high": {
+            "$ref": "#/$defs/count"
+          },
+          "medium": {
+            "$ref": "#/$defs/count"
+          },
+          "low": {
+            "$ref": "#/$defs/count"
+          }
+        }
+      },
+      "listing": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "complete",
+              "partial",
+              "unknown"
+            ]
+          },
+          "unlisted_types": {
+            "$ref": "#/$defs/count"
+          }
+        }
+      },
+      "scope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scope",
+          "listed",
+          "managed",
+          "other_iac",
+          "unmanaged",
+          "cloud_managed",
+          "excluded",
+          "coverage_percent",
+          "unmanaged_by_tier",
+          "listing"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string"
+          },
+          "listed": {
+            "$ref": "#/$defs/count"
+          },
+          "managed": {
+            "$ref": "#/$defs/count"
+          },
+          "other_iac": {
+            "$ref": "#/$defs/count"
+          },
+          "unmanaged": {
+            "$ref": "#/$defs/count"
+          },
+          "cloud_managed": {
+            "$ref": "#/$defs/count"
+          },
+          "excluded": {
+            "$ref": "#/$defs/count"
+          },
+          "coverage_percent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "unmanaged_by_tier": {
+            "$ref": "#/$defs/tierCounts"
+          },
+          "listing": {
+            "$ref": "#/$defs/listing"
+          }
+        }
+      },
+      "typeCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "tier",
+          "unmanaged"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "tier": {
+            "$ref": "#/$defs/tier"
+          },
+          "unmanaged": {
+            "$ref": "#/$defs/count"
+          }
+        }
+      },
+      "ranked": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rank",
+          "type",
+          "id",
+          "tier",
+          "score",
+          "reasons"
+        ],
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "scope": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tier": {
+            "$ref": "#/$defs/tier"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "policy-input": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/policy-input-v1.schema.json",
+    "title": "arkwarden-import policy input for a selected resource, version 1",
+    "description": "What an OPA policy in the inventory namespace sees about one entry of a selection file, as input: the document conftest reads, one per entry. It is made from the selection file alone, so judging it makes no cloud call. A rule that needs a field that is unread must treat the result as unknown, not as a failure: input.resource.unread lists what the entry has no value for.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "version",
+      "resource"
+    ],
+    "properties": {
+      "version": {
+        "const": 1
+      },
+      "resource": {
+        "$ref": "#/$defs/resource"
+      }
+    },
+    "$defs": {
+      "resource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "provider",
+          "scope",
+          "type",
+          "id",
+          "name",
+          "service",
+          "tags",
+          "reason",
+          "include",
+          "unread"
+        ],
+        "properties": {
+          "key": {
+            "description": "Names the entry: its scope, type and id, as a finding refers to it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "provider": {
+            "description": "The provider that lists it: the first part of its scope, such as aws, or, when the entry has no scope, the part of its type before the first underscore.",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Where discover listed it: provider, account and region, such as aws/123456789012/eu-west-2. Empty when the entry has none.",
+            "type": "string"
+          },
+          "type": {
+            "description": "The Terraform resource type, such as aws_s3_bucket.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID the provider imports it by.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The resource's name. Empty when discover recorded none.",
+            "type": "string"
+          },
+          "service": {
+            "description": "The service that listed it. Empty when discover recorded none.",
+            "type": "string"
+          },
+          "tags": {
+            "description": "The resource's tags (labels on Google Cloud). Empty when it has none and when they are unread: see unread.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "description": "Why the default rules exclude the resource. Empty when they don't.",
+            "type": "string"
+          },
+          "include": {
+            "description": "Whether the selection imports it.",
+            "type": "boolean"
+          },
+          "unread": {
+            "description": "The fields discover could not read for the entry, whose empty value means unknown: tags, for resources the query service lists, which returns none.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "tags"
+              ]
+            }
           }
         }
       }
