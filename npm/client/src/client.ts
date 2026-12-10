@@ -238,6 +238,16 @@ export class Client<C extends Cloud = Cloud> {
     return {
       argv,
       finish: (raw) => {
+        if (raw.exitCode === 2) {
+          // Exit 2 is also a command that checked the roots it could and wrote their document.
+          let partial: Documents[K] | undefined;
+          try {
+            if (raw.stdout.trim() !== "") partial = document(command, json(raw, argv, command), raw, argv);
+          } catch {
+            partial = undefined;
+          }
+          throw new CouldNotRun("the command could not run", output(raw, argv), partial);
+        }
         const common = this.#common(command, raw, argv);
         const doc = raw.stdout.trim() === "" ? undefined : document(command, json(raw, argv, command), raw, argv);
         if (doc === undefined && common.outcome !== "interrupted") {
@@ -284,13 +294,13 @@ export class Client<C extends Cloud = Cloud> {
     return this.#execute(this.#planImport(options));
   }
 
-  /** Run `arkwarden-import drift` and read drift.json. */
+  /** Run `arkwarden-import drift` and read drift.json. A root that couldn't be checked throws CouldNotRun, whose `document` is what was written for the others. */
   async drift(options: DriftOptions = {}): Promise<DriftResult> {
     const { document: drift, ...rest } = await this.#execute(this.#planDocument("drift", options));
     return { ...rest, drift };
   }
 
-  /** Run `arkwarden-import verify`: the checks of the verification gate for each root. */
+  /** Run `arkwarden-import verify`: the checks of the verification gate for each root. A root that couldn't be checked throws CouldNotRun, whose `document` is what was written for the others. */
   async verify(options: VerifyOptions = {}): Promise<VerifyResult> {
     const { document: roots, ...rest } = await this.#execute(this.#planDocument("verify", options));
     return { ...rest, roots };

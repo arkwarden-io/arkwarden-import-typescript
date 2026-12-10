@@ -23,7 +23,7 @@ if (result.outcome === "ok") {
 ```
 
 - **Typed options.** The options of each command are generated from the command contract of the release (`allowPartial: true` is `--allow-partial=true`), and `createClient("aws")` only takes the options of `import aws`. `client.command("cfn convert", ...)` runs any other command.
-- **Results, not exceptions.** An import that left something out, drift that is left, a failed check: each is a result with an `outcome` (`ok`, `incomplete`, `partial`, `drift`, `rejected`, `interrupted`) and the document it wrote, typed. Only a command that could not run (exit 2) throws `CouldNotRun`, with what it said.
+- **Results, not exceptions.** An import that left something out, drift that is left, a failed check: each is a result with an `outcome` (`ok`, `incomplete`, `partial`, `drift`, `rejected`, `interrupted`) and the document it wrote, typed. Only a command that could not run (exit 2) throws `CouldNotRun`, with what it said. `drift` and `verify` also exit 2 when a root could not be checked, after writing their document for the others: it is `error.document`.
 - **Documents.** `result.report`, `result.drift`, `result.roots` (verify), `result.selection` (discover) and `result.document` (export) are the types of [`@arkwarden/import-types`](https://www.npmjs.com/package/@arkwarden/import-types), which this package re-exports with `parse`, `validate` and `stringify`.
 - **The contract.** Before the first command the client asks the binary for `version --format json` and refuses one whose `contract` it does not know (`UnsupportedContract`).
 - **Sync and async.** Every method has a `*Sync` twin (`client.importSync()`); an `AbortSignal` or `timeout` stops the binary.
