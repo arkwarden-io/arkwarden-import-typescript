@@ -5,8 +5,9 @@ import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { describe, it } from "node:test";
+import { after, before, describe, it } from "node:test";
 import { envValue, packaged } from "../src/binary.js";
+import { setGraceForTests } from "../src/process.js";
 import {
   BinaryNotFound,
   CouldNotRun,
@@ -18,6 +19,10 @@ import {
   type ClientConfig,
 } from "../src/index.js";
 import { DOCUMENTS, document, posix, Stub, VERSION_JSON, type EnvOptions } from "./helpers.js";
+
+// a command that is stopped waits the grace period before it is signalled; keep it short here
+before(() => setGraceForTests(300));
+after(() => setGraceForTests(undefined));
 
 const make = (stub: Stub, options: EnvOptions = {}, config: ClientConfig = {}) =>
   createClient("aws", { binary: stub.path, env: stub.env(options), ...config });
