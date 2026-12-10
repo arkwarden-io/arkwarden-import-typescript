@@ -134,3 +134,88 @@ setInterval(() => {}, 1000);
     }
   });
 });
+
+// The binary is a copy of node acting as one by a preloaded script. The one that "supports" the
+// environment variable records that it was set and writes a marker when stdin ends, then exits;
+// it ignores SIGTERM, so only reading the end of stdin can end it cleanly. The one that does not
+// ignores stdin.
+describe("a command stopped through its stdin", () => {
+  const fake = (supportsEof: boolean) => {
+    const work = mkdtempSync(join(tmpdir(), "ak-eof-"));
+    const exe = join(work, process.platform === "win32" ? "arkwarden-import.exe" : "arkwarden-import");
+    copyFileSync(process.execPath, exe);
+    const marker = join(work, "marker");
+    const ready = join(work, "ready");
+    const script = join(work, "stub.cjs").replaceAll("\\", "/");
+    writeFileSync(
+      script,
+      `const { writeFileSync } = require("node:fs");
+process.on("SIGTERM", () => {});
+${
+  supportsEof
+    ? `process.stdin.resume();
+process.stdin.on("end", () => {
+  writeFileSync(${JSON.stringify(marker)}, "eof " + process.env.ARKWARDEN_IMPORT_STOP_ON_STDIN_CLOSE);
+  process.exit(0);
+});`
+    : ""
+}
+writeFileSync(${JSON.stringify(ready)}, "x");
+setInterval(() => {}, 1000);
+`,
+    );
+    return { exe, marker, ready, env: { NODE_OPTIONS: `--require="${script}"` } };
+  };
+
+  const started = async (ready: string): Promise<void> => {
+    for (let i = 0; i < 200 && !existsSync(ready); i++) await new Promise((r) => setTimeout(r, 50));
+  };
+
+  it("ends cleanly when it times out, without being killed (async)", async () => {
+    const f = fake(true);
+    const began = Date.now();
+    await assert.rejects(run(f.exe, ["-e", "0"], { env: f.env, timeout: 1500, graceMs: 20_000 }), /timed out/);
+    assert.ok(Date.now() - began < 10_000, "waited for the grace period");
+    assert.equal(readFileSync(f.marker, "utf8"), "eof true");
+  });
+
+  it("ends cleanly when it is aborted, without being killed", async () => {
+    const f = fake(true);
+    const controller = new AbortController();
+    const pending = run(f.exe, ["-e", "0"], { env: f.env, signal: controller.signal, graceMs: 20_000 });
+    await started(f.ready);
+    controller.abort();
+    await assert.rejects(pending, /aborted/);
+    assert.equal(readFileSync(f.marker, "utf8"), "eof true");
+  });
+
+  it("ends cleanly when it times out, without being killed (sync)", () => {
+    const f = fake(true);
+    const began = Date.now();
+    assert.throws(() => runSync(f.exe, ["-e", "0"], { env: f.env, timeout: 1500, graceMs: 20_000 }), /timed out after 1500ms/);
+    assert.ok(Date.now() - began < 10_000, "waited for the grace period");
+    assert.equal(readFileSync(f.marker, "utf8"), "eof true");
+  });
+
+  it("is still ended, after the grace period, when it ignores the end of stdin (async)", async () => {
+    const f = fake(false);
+    await assert.rejects(run(f.exe, ["-e", "0"], { env: f.env, timeout: 800, graceMs: 800 }), /timed out/);
+    assert.ok(!existsSync(f.marker));
+  });
+
+  it("is still ended, after the grace period, when it ignores the end of stdin (sync)", () => {
+    const f = fake(false);
+    const began = Date.now();
+    assert.throws(() => runSync(f.exe, ["-e", "0"], { env: f.env, timeout: 800, graceMs: 800 }), /timed out after 800ms/);
+    assert.ok(Date.now() - began < 15_000);
+    assert.ok(!existsSync(f.marker));
+  });
+
+  it("is given the variable, whatever the caller's environment says", async () => {
+    const work = mkdtempSync(join(tmpdir(), "ak-env-"));
+    const exe = join(work, process.platform === "win32" ? "arkwarden-import.exe" : "arkwarden-import");
+    copyFileSync(process.execPath, exe);
+    const raw = await run(exe, ["-p", "process.env.ARKWARDEN_IMPORT_STOP_ON_STDIN_CLOSE"], { env: { ARKWARDEN_IMPORT_STOP_ON_STDIN_CLOSE: "false" } });
+    assert.equal(raw.stdout.trim(), "true");
+  });
+});
