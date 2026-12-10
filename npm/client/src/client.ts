@@ -44,9 +44,13 @@ export interface ClientConfig {
   cwd?: string;
   /** Called with each line of the binary's log as it arrives (when the command ends, for the `*Sync` methods). */
   onStderr?: StderrCallback;
-  /** Milliseconds a command may take; it is stopped as Ctrl-C would stop it, then killed. */
+  /**
+   * Milliseconds a command may take. Then it is asked to stop, as a terminated process is (SIGTERM),
+   * so that it writes its report, and killed ten seconds later if it has not. On Windows it is ended
+   * at once, with the processes it started, and writes nothing more.
+   */
   timeout?: number;
-  /** Aborting it stops the command (async methods). */
+  /** Aborting it stops the command, as `timeout` does (async methods). */
   signal?: AbortSignal;
   /** Ask the binary for its contract before the first command, and refuse one this client doesn't know (default true). */
   checkContract?: boolean;
