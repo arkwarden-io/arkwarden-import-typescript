@@ -5,8 +5,9 @@ import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { describe, it } from "node:test";
+import { after, before, describe, it } from "node:test";
 import { envValue, packaged } from "../src/binary.js";
+import { setGraceForTests } from "../src/process.js";
 import {
   BinaryNotFound,
   CouldNotRun,
@@ -18,6 +19,10 @@ import {
   type ClientConfig,
 } from "../src/index.js";
 import { DOCUMENTS, document, posix, Stub, VERSION_JSON, type EnvOptions } from "./helpers.js";
+
+// a command that is stopped waits the grace period before it is signalled; keep it short here
+before(() => setGraceForTests(300));
+after(() => setGraceForTests(undefined));
 
 const make = (stub: Stub, options: EnvOptions = {}, config: ClientConfig = {}) =>
   createClient("aws", { binary: stub.path, env: stub.env(options), ...config });
@@ -384,10 +389,13 @@ describe("the environment, stderr and time", posix, () => {
 });
 
 describe("the process around the binary", posix, () => {
-  it("passes nothing through stdin", async () => {
+  it("gives the binary a pipe of its own for stdin, with nothing written to it, and asks it to stop when that ends", async () => {
     const stub = new Stub();
-    writeFileSync(join(stub.work, "arkwarden-import"), '#!/bin/sh\nif [ "$1" = version ]; then cat "$STUB_VERSION"; else cat; echo done; fi\n');
+    writeFileSync(
+      join(stub.work, "arkwarden-import"),
+      '#!/bin/sh\nif [ "$1" = version ]; then cat "$STUB_VERSION"; else { [ -p /dev/stdin ] || [ -S /dev/stdin ]; } && echo "pipe $ARKWARDEN_IMPORT_STOP_ON_STDIN_CLOSE"; fi\n',
+    );
     const client = createClient("aws", { binary: stub.path, env: { STUB_VERSION: stub.env()["STUB_VERSION"] } });
-    assert.equal((await client.run(["x"])).stdout, "done\n");
+    assert.equal((await client.run(["x"])).stdout, "pipe true\n");
   });
 });

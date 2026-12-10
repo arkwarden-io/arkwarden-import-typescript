@@ -15,14 +15,16 @@ export interface RunOptions {
   cwd?: string | undefined;
   onStderr?: StderrCallback | undefined;
   /**
-   * Milliseconds a command may take. Then it is asked to stop, as SIGTERM does, and killed if it
-   * has not by `graceMs`. On Windows it is ended at once, with the processes it started: a Node
-   * process cannot send it Ctrl-C there, and the binary writes its report only when it gets one.
+   * Milliseconds a command may take. Then its stdin is closed, which a binary that supports
+   * `ARKWARDEN_IMPORT_STOP_ON_STDIN_CLOSE` (the client always sets it) takes as Ctrl-C: it stops
+   * and writes its report, the same on every OS. If it has not stopped after `graceMs`, on Windows
+   * it is ended with the processes it started; elsewhere it is sent SIGTERM, and SIGKILL after
+   * another `graceMs`.
    */
   timeout?: number | undefined;
   /** Aborting it stops the command, as `timeout` does. */
   signal?: AbortSignal | undefined;
-  /** Milliseconds a command gets to stop after it was asked to, before it is killed (default 10 seconds). */
+  /** Milliseconds a command gets to stop after its stdin was closed, and again after SIGTERM, before it is killed (default 10 seconds). */
   graceMs?: number | undefined;
 }
 
@@ -32,13 +34,29 @@ export interface Raw {
   stderr: string;
 }
 
-/** Milliseconds a command gets to stop after it was asked to, before it is killed. */
-const GRACE_MS = 10_000;
+/** Milliseconds a command gets to stop at each step: after its stdin is closed, and after SIGTERM. */
+let graceMs = 10_000;
+
+/** For tests only, not exported from the package: the default grace period; `undefined` restores 10 seconds. */
+export function setGraceForTests(ms: number | undefined): void {
+  graceMs = ms ?? 10_000;
+}
 
 const SIGNAL_EXIT: Record<string, number> = { SIGINT: 130, SIGTERM: 143 };
 
-function environment(env: RunOptions["env"]): NodeJS.ProcessEnv {
-  return { ...process.env, ...env };
+/** Set on the binary: it treats the end of its stdin as Ctrl-C. Binaries that do not know it ignore it. */
+const STOP_ON_STDIN_CLOSE = "ARKWARDEN_IMPORT_STOP_ON_STDIN_CLOSE";
+
+/**
+ * The environment of the binary. With `stopOnStdinClose` it asks to stop when stdin ends; without,
+ * the variable is removed, so that a stdin that is already at its end (a command nothing can stop)
+ * is not taken for that, and neither is one the caller set.
+ */
+function environment(env: RunOptions["env"], stopOnStdinClose: boolean): NodeJS.ProcessEnv {
+  const merged: NodeJS.ProcessEnv = { ...process.env, ...env };
+  if (stopOnStdinClose) merged[STOP_ON_STDIN_CLOSE] = "true";
+  else delete merged[STOP_ON_STDIN_CLOSE];
+  return merged;
 }
 
 function exitCode(status: number | null, signal: NodeJS.Signals | null): number {
@@ -46,14 +64,20 @@ function exitCode(status: number | null, signal: NodeJS.Signals | null): number 
   return (signal && SIGNAL_EXIT[signal]) || 128;
 }
 
-/** Run the binary to its end. stdin is closed, so nothing waits for a person. */
+/**
+ * Run the binary to its end. stdin is a pipe of its own, never the caller's, so nothing waits for a
+ * person; it is closed to stop the binary, which ends when it reads the end of it.
+ */
 export function run(binary: string, args: readonly string[], options: RunOptions = {}): Promise<Raw> {
   return new Promise((resolve, reject) => {
     const child = spawn(binary, [...args], {
-      stdio: ["ignore", "pipe", "pipe"],
-      env: environment(options.env),
+      stdio: ["pipe", "pipe", "pipe"],
+      // the `mcp` command serves over its stdin, which must stay open and is not the client's to close
+      env: environment(options.env, args[0] !== "mcp"),
       ...(options.cwd !== undefined ? { cwd: options.cwd } : {}),
     });
+    // a command that has already ended no longer reads it
+    child.stdin.on("error", () => {});
     const out: Buffer[] = [];
     const err: string[] = [];
     child.stdout.on("data", (chunk: Buffer) => out.push(chunk));
@@ -70,12 +94,19 @@ export function run(binary: string, args: readonly string[], options: RunOptions
       failure ??= why;
       if (stopping) return;
       stopping = true;
-      if (process.platform === "win32") {
-        killTree(child);
-        return;
-      }
-      child.kill("SIGTERM");
-      killTimer = setTimeout(() => child.kill("SIGKILL"), options.graceMs ?? GRACE_MS);
+      // The binary stops cleanly when it reads the end of stdin, with a report, wherever it runs.
+      child.stdin.end();
+      // Then the same on every OS: give it the grace period to stop, and only then escalate.
+      const grace = options.graceMs ?? graceMs;
+      killTimer = setTimeout(() => {
+        if (process.platform === "win32") {
+          // no signals: end it with the processes it started
+          killTree(child);
+          return;
+        }
+        child.kill("SIGTERM");
+        killTimer = setTimeout(() => child.kill("SIGKILL"), grace);
+      }, grace);
     };
     const timer = options.timeout === undefined ? undefined : setTimeout(() => stop(new Error(`timed out after ${options.timeout}ms`)), options.timeout);
     const onAbort = (): void => stop(new Error("aborted"));
@@ -103,7 +134,8 @@ export function run(binary: string, args: readonly string[], options: RunOptions
 }
 
 /**
- * End a command and the processes it started, at once. Node's `kill` is TerminateProcess on
+ * End a command and the processes it started, at once; what is left of it when it has not stopped
+ * by itself. Node's `kill` is TerminateProcess on
  * Windows, which leaves Terraform, which the binary runs, orphaned.
  */
 function killTree(child: ChildProcess): void {
@@ -143,9 +175,9 @@ process.stdout.write(JSON.stringify(result));
 
 type RunnerResult = { raw: Raw } | { error: { name: string; message: string; code?: string } };
 
-/** Run the binary in a watching process that asks it to stop, then kills it, when the timeout has passed. */
+/** Run the binary in a watching process that asks it to stop (see `run`), then kills it, when the timeout has passed. */
 function runWatched(binary: string, args: readonly string[], options: RunOptions & { timeout: number }): Raw {
-  const grace = options.graceMs ?? GRACE_MS;
+  const grace = options.graceMs ?? graceMs;
   const payload = {
     url: import.meta.url,
     binary,
@@ -163,8 +195,8 @@ function runWatched(binary: string, args: readonly string[], options: RunOptions
     env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
     encoding: "utf8",
     maxBuffer: 1 << 30,
-    // only if the watching process itself hangs
-    timeout: options.timeout + grace + 5_000,
+    // only if the watching process itself hangs: it may take two grace periods to end the command
+    timeout: options.timeout + 2 * grace + 5_000,
     killSignal: "SIGKILL",
   });
   if (done.error) {
@@ -187,8 +219,9 @@ function runWatched(binary: string, args: readonly string[], options: RunOptions
 
 /**
  * The same, waiting for the command. stderr is delivered to the callback when it has ended. A
- * command that is over its `timeout` is stopped the way the async one is, and killed after
- * `graceMs` if it ignores that.
+ * command that is over its `timeout` is stopped the way the async one is, and ended
+ * after `graceMs` more (two on POSIX) if it ignores that. One without a `timeout` has nothing that could stop it: its stdin
+ * is empty, and it is not asked to stop when that ends.
  */
 export function runSync(binary: string, args: readonly string[], options: RunOptions = {}): Raw {
   if (options.timeout !== undefined) {
@@ -198,7 +231,7 @@ export function runSync(binary: string, args: readonly string[], options: RunOpt
   }
   const done = spawnSync(binary, [...args], {
     stdio: ["ignore", "pipe", "pipe"],
-    env: environment(options.env),
+    env: environment(options.env, false),
     encoding: "utf8",
     maxBuffer: 1 << 30,
     ...(options.cwd !== undefined ? { cwd: options.cwd } : {}),
