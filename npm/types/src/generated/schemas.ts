@@ -7,7 +7,7 @@
 export const SCHEMAS: Record<string, object> = {
   "report": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/report-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/report-v1.schema.json",
     "title": "arkwarden-import import report, version 1",
     "description": "What arkwarden-import import writes into _reports/report.json, and prints with --format json and arkwarden-import report --format json: the versions used, what the listers found by type and directory, what became of each resource (imported, left out, excluded, skipped or lost to a failure), the checks of the verification gate and the import's exit code. Arrays the writer doesn't leave out when empty are empty arrays in a report that has nothing for them, never null.",
     "type": "object",
@@ -49,6 +49,9 @@ export const SCHEMAS: Record<string, object> = {
       },
       "match": {
         "$ref": "#/$defs/match"
+      },
+      "policy": {
+        "$ref": "#/$defs/policy"
       },
       "types": {
         "type": "array",
@@ -177,6 +180,7 @@ export const SCHEMAS: Record<string, object> = {
           1,
           2,
           3,
+          6,
           130,
           143
         ]
@@ -295,6 +299,93 @@ export const SCHEMAS: Record<string, object> = {
           },
           "detail": {
             "type": "string"
+          }
+        }
+      },
+      "policy": {
+        "description": "What the --policy directories said about the selection file's entries that include a resource, before the import read anything from the cloud: the inventory stage, judged as discover --policy does. Omitted without --policy and --selection. findings are by resource (its scope, type and ID), rule and message; level is deny for a rule that denies and warn for one that warns.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fail_on",
+          "stopped",
+          "digest",
+          "engine",
+          "selected",
+          "breaking",
+          "failures",
+          "warnings",
+          "findings"
+        ],
+        "properties": {
+          "fail_on": {
+            "enum": [
+              "failure",
+              "warning",
+              "never"
+            ],
+            "description": "--policy-fail-on."
+          },
+          "stopped": {
+            "type": "boolean",
+            "description": "The findings reached fail_on: the import exited with 6 before it read anything from the cloud or generated anything."
+          },
+          "digest": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "selected": {
+            "$ref": "#/$defs/count"
+          },
+          "breaking": {
+            "$ref": "#/$defs/count"
+          },
+          "failures": {
+            "$ref": "#/$defs/count"
+          },
+          "warnings": {
+            "$ref": "#/$defs/count"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/policy_finding"
+            }
+          }
+        }
+      },
+      "policy_finding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resource",
+          "rule",
+          "level",
+          "message",
+          "stage"
+        ],
+        "properties": {
+          "resource": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "deny",
+              "warn"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "inventory"
+            ]
           }
         }
       },
@@ -1489,7 +1580,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "selection": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/selection-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/selection-v1.schema.json",
     "title": "arkwarden-import selection file, version 1",
     "description": "The YAML file arkwarden-import discover writes and import --selection reads: which of the listed resources to import. It has one entry per resource discover found, each included or not by the default rules, and rules that decide the resources without an entry. People edit it, so the document is YAML, validated as JSON.",
     "type": "object",
@@ -1779,7 +1870,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "verify": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/verify-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/verify-v1.schema.json",
     "title": "arkwarden-import verify results, version 1",
     "description": "What arkwarden-import verify writes into _reports/verify.json, and prints with --format json: one entry for each root it checked, in the roots' order (for a root that environments share, one for each environment it planned), with the checks of the verification gate, the changes its plan has besides importing, what the scanners found, or why the root couldn't be checked. The document is an array and has no schema_version: its version is the name of this file. A root that couldn't be checked has an error and an empty checks array, never null; a run with no result is an empty array.",
     "type": "array",
@@ -1947,7 +2038,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "drift": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/drift-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/drift-v1.schema.json",
     "title": "arkwarden-import drift report, version 1",
     "description": "What arkwarden-import drift writes into _reports/drift.json: for each root checked, whether it could be, and each attribute or resource that changed in the cloud since the root's state recorded it, with the values (secrets as \"(sensitive value)\"), where the code sets the attribute, what was decided for the change and what became of it.",
     "type": "object",
@@ -2214,7 +2305,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "drift-decisions": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/drift-decisions-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/drift-decisions-v1.schema.json",
     "title": "arkwarden-import drift decisions, version 1",
     "description": "The content of a decisions file, drift.yaml, which arkwarden-import drift --write-decisions writes and --decisions reads, read as JSON: which changes in the cloud to accept into the code, and which to keep. It holds the fingerprint of each change's values, never the values.",
     "type": "object",
@@ -2368,7 +2459,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "inventory": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/inventory-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/inventory-v1.schema.json",
     "title": "arkwarden-import inventory, version 1",
     "description": "What arkwarden-import export writes of an estate: each resource's type, ID, account and who manages it, with the tags the customer chose to share. No attributes and no values.",
     "type": "object",
@@ -2744,7 +2835,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "run": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/run-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/run-v1.schema.json",
     "title": "arkwarden-import run, version 1",
     "description": "What arkwarden-import export writes of one run of a command that leaves something to describe it by: import, incremental (an import that adds to the roots it finds), drift, discover or verify. Its command and outcome, and how it was started and by whom (attribution); for an import or an incremental import also its exit code, the tool and engine versions and the coverage counts. No resources and no messages.",
     "type": "object",
@@ -2999,7 +3090,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "gate": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/gate-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/gate-v1.schema.json",
     "title": "arkwarden-import gate, version 1",
     "description": "What arkwarden-import export writes of the verification gate: whether each of its checks G1 to G8 passed or was skipped, with reason codes from a closed list. No messages, addresses or values.",
     "type": "object",
@@ -3085,7 +3176,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "graph": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/graph-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/graph-v1.schema.json",
     "title": "arkwarden-import graph, version 1",
     "description": "What arkwarden-import export writes of how the imported resources fit together: a node for each imported resource, named as the inventory names it, and for each module call, named by its registry source alone; an edge for each reference the generated configuration writes between them. A node may also have the environment of its root, from the importer's environments, the address of the resource or module call (module.<name>), and the root it was generated in, as a path relative to the output directory, which redaction.addresses says were left as they are, hashed or dropped. No names, attributes or values. A producer that knows who can reach what (ArkWarden Graph; arkwarden-import export itself writes none) may add principal nodes, a principal named by its category and ID alone, and access edges (can_assume, can_read, can_write), each with the code of why it exists and how it was learned.",
     "type": "object",
@@ -3504,7 +3595,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "drift-summary": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/drift-summary-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/drift-summary-v1.schema.json",
     "title": "arkwarden-import drift summary, version 1",
     "description": "What arkwarden-import export writes of one drift run: for each root and environment, how many changes in the cloud there are by what became of them and by resource type, and which resources changed. No attributes and no values.",
     "type": "object",
@@ -3697,7 +3788,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "ocsf-inventory": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/ocsf-inventory-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/ocsf-inventory-v1.schema.json",
     "title": "arkwarden-import OCSF inventory, version 1",
     "description": "The resources of the inventory document as OCSF 1.9.0 Cloud Resources Inventory Info events (class_uid 5023), one event for each resource, with the arkwarden-import iac extension's iac_source profile (schemas/ocsf/iac). It describes the subset of the OCSF class that arkwarden-import writes, not all of it. No attributes and no values.",
     "type": "object",
@@ -4049,7 +4140,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "ocsf-findings": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/ocsf-findings-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/ocsf-findings-v1.schema.json",
     "title": "arkwarden-import OCSF findings, version 1",
     "description": "The checks of the verification gate that failed or were skipped, as OCSF 1.9.0 Detection Finding events (class_uid 2004), one event for each check of each root, with the arkwarden-import iac extension's iac_source profile (schemas/ocsf/iac) for the root an import generated. It describes the subset of the OCSF class that arkwarden-import writes, not all of it. Only the check's name and its reason codes, never what a check says about an address or a value.",
     "type": "object",
@@ -4473,7 +4564,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "estate": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/estate-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/estate-v1.schema.json",
     "title": "arkwarden-import estate ranking, version 1",
     "description": "What arkwarden-import estate prints with --format json: the resources discover listed, counted by what manages them (in total and for each scope: provider, account and region, or subscription or project), how whole the listing of each scope was, and the unmanaged resources ranked by what their type is, as many as --top keeps. Every key but those marked optional is always there: a coverage with nothing to count is null, and ranking, scopes and unmanaged_by_type are [] when empty, never null. Names and IDs are as the selection file has them; tags and attributes are never in it.",
     "type": "object",
@@ -4732,7 +4823,7 @@ export const SCHEMAS: Record<string, object> = {
   },
   "policy-input": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/policy-input-v1.schema.json",
+    "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/policy-input-v1.schema.json",
     "title": "arkwarden-import policy input for a selected resource, version 1",
     "description": "What an OPA policy in the inventory namespace sees about one entry of a selection file, as input: the document conftest reads, one per entry. It is made from the selection file alone, so judging it makes no cloud call. A rule that needs a field that is unread must treat the result as unknown, not as a failure: input.resource.unread lists what the entry has no value for.",
     "type": "object",

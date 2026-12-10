@@ -45,6 +45,7 @@ export interface AwsOptions {
   ownerKeys?: string[];
   parallel?: number;
   policy?: string[];
+  policyFailOn?: string;
   policyStyle?: string;
   profile?: string;
   queryTypes?: string[];
@@ -103,6 +104,7 @@ export interface AzureOptions {
   ownerKeys?: string[];
   parallel?: number;
   policy?: string[];
+  policyFailOn?: string;
   queryTypes?: string[];
   rateLimit?: number;
   regenerate?: boolean;
@@ -442,6 +444,7 @@ export interface GoogleOptions {
   ownerKeys?: string[];
   parallel?: number;
   policy?: string[];
+  policyFailOn?: string;
   projects?: string[];
   queryTypes?: string[];
   rateLimit?: number;
@@ -501,6 +504,7 @@ export interface ImportAwsOptions {
   ownerKeys?: string[];
   parallel?: number;
   policy?: string[];
+  policyFailOn?: string;
   policyStyle?: string;
   profile?: string;
   queryTypes?: string[];
@@ -559,6 +563,7 @@ export interface ImportAzureOptions {
   ownerKeys?: string[];
   parallel?: number;
   policy?: string[];
+  policyFailOn?: string;
   queryTypes?: string[];
   rateLimit?: number;
   regenerate?: boolean;
@@ -615,6 +620,7 @@ export interface ImportGoogleOptions {
   ownerKeys?: string[];
   parallel?: number;
   policy?: string[];
+  policyFailOn?: string;
   projects?: string[];
   queryTypes?: string[];
   rateLimit?: number;
@@ -760,6 +766,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     ownerKeys: ["owner-keys", "stringSlice"],
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
+    policyFailOn: ["policy-fail-on", "string"],
     policyStyle: ["policy-style", "string"],
     profile: ["profile", "string"],
     queryTypes: ["query-types", "stringSlice"],
@@ -816,6 +823,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     ownerKeys: ["owner-keys", "stringSlice"],
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
+    policyFailOn: ["policy-fail-on", "string"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
     regenerate: ["regenerate", "bool"],
@@ -1135,6 +1143,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     ownerKeys: ["owner-keys", "stringSlice"],
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
+    policyFailOn: ["policy-fail-on", "string"],
     projects: ["projects", "stringSlice"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
@@ -1192,6 +1201,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     ownerKeys: ["owner-keys", "stringSlice"],
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
+    policyFailOn: ["policy-fail-on", "string"],
     policyStyle: ["policy-style", "string"],
     profile: ["profile", "string"],
     queryTypes: ["query-types", "stringSlice"],
@@ -1248,6 +1258,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     ownerKeys: ["owner-keys", "stringSlice"],
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
+    policyFailOn: ["policy-fail-on", "string"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
     regenerate: ["regenerate", "bool"],
@@ -1302,6 +1313,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     ownerKeys: ["owner-keys", "stringSlice"],
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
+    policyFailOn: ["policy-fail-on", "string"],
     projects: ["projects", "stringSlice"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],

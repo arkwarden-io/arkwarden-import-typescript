@@ -17,6 +17,7 @@ export interface Report {
   modules?: ModuleVersion[];
   unused_modules?: UnusedModule[];
   match?: Match;
+  policy?: Policy;
   types: TypeCount[];
   directories: Directory[];
   skipped?: Skipped[];
@@ -41,7 +42,7 @@ export interface Report {
   cloudformation_stacks?: Stack[];
   findings?: Finding[];
   names?: Names;
-  exit_code: 0 | 1 | 2 | 3 | 130 | 143;
+  exit_code: 0 | 1 | 2 | 3 | 6 | 130 | 143;
 }
 export interface Component {
   name: string;
@@ -74,6 +75,33 @@ export interface Match {
 export interface MatchItem {
   aspect: "required_version" | "provider" | "module" | "layout" | "labels";
   detail: string;
+}
+/**
+ * What the --policy directories said about the selection file's entries that include a resource, before the import read anything from the cloud: the inventory stage, judged as discover --policy does. Omitted without --policy and --selection. findings are by resource (its scope, type and ID), rule and message; level is deny for a rule that denies and warn for one that warns.
+ */
+export interface Policy {
+  /**
+   * --policy-fail-on.
+   */
+  fail_on: "failure" | "warning" | "never";
+  /**
+   * The findings reached fail_on: the import exited with 6 before it read anything from the cloud or generated anything.
+   */
+  stopped: boolean;
+  digest: string;
+  engine: string;
+  selected: Count;
+  breaking: Count;
+  failures: Count;
+  warnings: Count;
+  findings: PolicyFinding[];
+}
+export interface PolicyFinding {
+  resource: string;
+  rule: string;
+  level: "deny" | "warn";
+  message: string;
+  stage: "inventory";
 }
 export interface TypeCount {
   type: string;
