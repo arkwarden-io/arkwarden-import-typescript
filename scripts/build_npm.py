@@ -63,6 +63,7 @@ def common(version: Version, name: str, description: str, directory: str) -> dic
         "version": version.npm,
         "description": description,
         "license": LICENSE_EXPRESSION,
+        "author": "Gabriel Ignat",
         # npm checks this against the repository the provenance names, which is this one, not the source's.
         "repository": {"type": "git", "url": f"git+{PACKAGES_URL}.git"},
         "homepage": PACKAGES_URL,
