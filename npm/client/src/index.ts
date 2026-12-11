@@ -5,7 +5,7 @@ export { BINARY_ENV, findBinary, installedClouds } from "./binary.js";
 export { Client, SUPPORTED_CONTRACTS, createClient } from "./client.js";
 export type { ClientConfig } from "./client.js";
 export {
-  ArkwardenImportError,
+  ArkWardenImportError,
   BinaryNotFound,
   CommandFailed,
   CouldNotRun,
