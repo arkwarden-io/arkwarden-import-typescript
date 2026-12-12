@@ -41,7 +41,7 @@ A change to a schema, to the contract or to a conformance case lands in arkwarde
 
 ```sh
 npm ci --ignore-scripts
-python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt   # for the scripts' tests
+python3 -m venv .venv && . .venv/bin/activate && pip install --require-hashes -r requirements-dev.txt   # for the scripts' tests
 
 python scripts/sync_upstream.py --checkout ../arkwarden-import   # or --release v0.1.0
 python scripts/generate.py

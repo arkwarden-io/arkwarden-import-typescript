@@ -33,7 +33,7 @@ updates:
       default-days: 7
 
   # pytest and ruff, which the packaging tests and the lint of the scripts
-  # use (requirements-dev.txt).
+  # use (requirements-dev.txt, hash-pinned, compiled from requirements-dev.in).
   - package-ecosystem: pip
     directory: /
     schedule:
