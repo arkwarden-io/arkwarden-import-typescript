@@ -62,6 +62,7 @@ export interface AwsOptions {
   services?: string[];
   skip?: string[];
   splitThreshold?: number;
+  stopOnStdinClose?: boolean;
   tag?: string[];
   terraformPath?: string;
   untrustedRoots?: boolean;
@@ -117,6 +118,7 @@ export interface AzureOptions {
   services?: string[];
   skip?: string[];
   splitThreshold?: number;
+  stopOnStdinClose?: boolean;
   subscriptions?: string[];
   tag?: string[];
   terraformPath?: string;
@@ -132,6 +134,7 @@ export interface BootstrapOptions {
   liftHashicorpHold?: boolean;
   minReleaseAge?: string;
   out?: string;
+  stopOnStdinClose?: boolean;
   verbose?: boolean;
 }
 
@@ -143,6 +146,7 @@ export interface CfnConvertOptions {
   out?: string;
   preventDestroy?: boolean;
   stackName?: string;
+  stopOnStdinClose?: boolean;
   verbose?: boolean;
 }
 
@@ -204,6 +208,7 @@ export interface DiscoverAwsOptions {
   services?: string[];
   skip?: string[];
   splitThreshold?: number;
+  stopOnStdinClose?: boolean;
   tag?: string[];
   terraformPath?: string;
   untrustedRoots?: boolean;
@@ -262,6 +267,7 @@ export interface DiscoverAzureOptions {
   services?: string[];
   skip?: string[];
   splitThreshold?: number;
+  stopOnStdinClose?: boolean;
   subscriptions?: string[];
   tag?: string[];
   terraformPath?: string;
@@ -323,6 +329,7 @@ export interface DiscoverGoogleOptions {
   services?: string[];
   skip?: string[];
   splitThreshold?: number;
+  stopOnStdinClose?: boolean;
   tag?: string[];
   terraformPath?: string;
   untrustedRoots?: boolean;
@@ -352,6 +359,7 @@ export interface DriftOptions {
   parallel?: number;
   root?: string[];
   rules?: string;
+  stopOnStdinClose?: boolean;
   terraformPath?: string;
   untrustedRoots?: boolean;
   verbose?: boolean;
@@ -368,6 +376,7 @@ export interface EstateOptions {
   scope?: string[];
   selectTop?: number;
   selection?: string;
+  stopOnStdinClose?: boolean;
   top?: number;
   verbose?: boolean;
 }
@@ -396,6 +405,7 @@ export interface ExportOptions {
   schema?: string;
   selection?: string;
   startedAt?: string;
+  stopOnStdinClose?: boolean;
   verbose?: boolean;
 }
 
@@ -406,6 +416,7 @@ export interface FoldOptions {
   liftHashicorpHold?: boolean;
   minReleaseAge?: string;
   only?: string[];
+  stopOnStdinClose?: boolean;
   verbose?: boolean;
 }
 
@@ -458,6 +469,7 @@ export interface GoogleOptions {
   services?: string[];
   skip?: string[];
   splitThreshold?: number;
+  stopOnStdinClose?: boolean;
   tag?: string[];
   terraformPath?: string;
   untrustedRoots?: boolean;
@@ -521,6 +533,7 @@ export interface ImportAwsOptions {
   services?: string[];
   skip?: string[];
   splitThreshold?: number;
+  stopOnStdinClose?: boolean;
   tag?: string[];
   terraformPath?: string;
   untrustedRoots?: boolean;
@@ -576,6 +589,7 @@ export interface ImportAzureOptions {
   services?: string[];
   skip?: string[];
   splitThreshold?: number;
+  stopOnStdinClose?: boolean;
   subscriptions?: string[];
   tag?: string[];
   terraformPath?: string;
@@ -634,6 +648,7 @@ export interface ImportGoogleOptions {
   services?: string[];
   skip?: string[];
   splitThreshold?: number;
+  stopOnStdinClose?: boolean;
   tag?: string[];
   terraformPath?: string;
   untrustedRoots?: boolean;
@@ -647,6 +662,7 @@ export interface McpOptions {
   liftHashicorpHold?: boolean;
   minReleaseAge?: string;
   root?: string;
+  stopOnStdinClose?: boolean;
   verbose?: boolean;
 }
 
@@ -656,6 +672,7 @@ export interface PickOptions {
   minReleaseAge?: string;
   ownerKeys?: string[];
   selection?: string;
+  stopOnStdinClose?: boolean;
   verbose?: boolean;
 }
 
@@ -666,6 +683,7 @@ export interface PolicyOptions {
   minReleaseAge?: string;
   policy?: string[];
   selection?: string;
+  stopOnStdinClose?: boolean;
   verbose?: boolean;
 }
 
@@ -675,6 +693,7 @@ export interface ReportOptions {
   liftHashicorpHold?: boolean;
   minReleaseAge?: string;
   out?: string;
+  stopOnStdinClose?: boolean;
   verbose?: boolean;
 }
 
@@ -682,6 +701,7 @@ export interface ReportOptions {
 export interface ServicesOptions {
   liftHashicorpHold?: boolean;
   minReleaseAge?: string;
+  stopOnStdinClose?: boolean;
   verbose?: boolean;
 }
 
@@ -701,6 +721,7 @@ export interface VerifyOptions {
   parallel?: number;
   policy?: string[];
   root?: string[];
+  stopOnStdinClose?: boolean;
   terraformPath?: string;
   untrustedRoots?: boolean;
   verbose?: boolean;
@@ -711,6 +732,7 @@ export interface VersionOptions {
   format?: string;
   liftHashicorpHold?: boolean;
   minReleaseAge?: string;
+  stopOnStdinClose?: boolean;
   verbose?: boolean;
 }
 
@@ -783,6 +805,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     services: ["services", "stringSlice"],
     skip: ["skip", "stringSlice"],
     splitThreshold: ["split-threshold", "int"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     tag: ["tag", "stringArray"],
     terraformPath: ["terraform-path", "string"],
     untrustedRoots: ["untrusted-roots", "bool"],
@@ -836,6 +859,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     services: ["services", "stringSlice"],
     skip: ["skip", "stringSlice"],
     splitThreshold: ["split-threshold", "int"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     subscriptions: ["subscriptions", "stringSlice"],
     tag: ["tag", "stringArray"],
     terraformPath: ["terraform-path", "string"],
@@ -849,6 +873,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     minReleaseAge: ["min-release-age", "duration"],
     out: ["out", "string"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],
   },
   "cfn convert": {
@@ -858,6 +883,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     out: ["out", "string"],
     preventDestroy: ["prevent-destroy", "bool"],
     stackName: ["stack-name", "string"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],
   },
   "discover aws": {
@@ -917,6 +943,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     services: ["services", "stringSlice"],
     skip: ["skip", "stringSlice"],
     splitThreshold: ["split-threshold", "int"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     tag: ["tag", "stringArray"],
     terraformPath: ["terraform-path", "string"],
     untrustedRoots: ["untrusted-roots", "bool"],
@@ -973,6 +1000,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     services: ["services", "stringSlice"],
     skip: ["skip", "stringSlice"],
     splitThreshold: ["split-threshold", "int"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     subscriptions: ["subscriptions", "stringSlice"],
     tag: ["tag", "stringArray"],
     terraformPath: ["terraform-path", "string"],
@@ -1032,6 +1060,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     services: ["services", "stringSlice"],
     skip: ["skip", "stringSlice"],
     splitThreshold: ["split-threshold", "int"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     tag: ["tag", "stringArray"],
     terraformPath: ["terraform-path", "string"],
     untrustedRoots: ["untrusted-roots", "bool"],
@@ -1059,6 +1088,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     root: ["root", "stringArray"],
     rules: ["rules", "file"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     terraformPath: ["terraform-path", "string"],
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
@@ -1073,6 +1103,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     scope: ["scope", "stringSlice"],
     selectTop: ["select-top", "int"],
     selection: ["selection", "string"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     top: ["top", "int"],
     verbose: ["verbose", "bool"],
   },
@@ -1099,6 +1130,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     schema: ["schema", "string"],
     selection: ["selection", "string"],
     startedAt: ["started-at", "string"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],
   },
   "fold": {
@@ -1107,6 +1139,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     minReleaseAge: ["min-release-age", "duration"],
     only: ["only", "stringSlice"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],
   },
   "google": {
@@ -1157,6 +1190,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     services: ["services", "stringSlice"],
     skip: ["skip", "stringSlice"],
     splitThreshold: ["split-threshold", "int"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     tag: ["tag", "stringArray"],
     terraformPath: ["terraform-path", "string"],
     untrustedRoots: ["untrusted-roots", "bool"],
@@ -1218,6 +1252,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     services: ["services", "stringSlice"],
     skip: ["skip", "stringSlice"],
     splitThreshold: ["split-threshold", "int"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     tag: ["tag", "stringArray"],
     terraformPath: ["terraform-path", "string"],
     untrustedRoots: ["untrusted-roots", "bool"],
@@ -1271,6 +1306,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     services: ["services", "stringSlice"],
     skip: ["skip", "stringSlice"],
     splitThreshold: ["split-threshold", "int"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     subscriptions: ["subscriptions", "stringSlice"],
     tag: ["tag", "stringArray"],
     terraformPath: ["terraform-path", "string"],
@@ -1327,6 +1363,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     services: ["services", "stringSlice"],
     skip: ["skip", "stringSlice"],
     splitThreshold: ["split-threshold", "int"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     tag: ["tag", "stringArray"],
     terraformPath: ["terraform-path", "string"],
     untrustedRoots: ["untrusted-roots", "bool"],
@@ -1338,6 +1375,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     minReleaseAge: ["min-release-age", "duration"],
     root: ["root", "string"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],
   },
   "pick": {
@@ -1345,6 +1383,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     minReleaseAge: ["min-release-age", "duration"],
     ownerKeys: ["owner-keys", "stringSlice"],
     selection: ["selection", "string"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],
   },
   "policy": {
@@ -1353,6 +1392,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     minReleaseAge: ["min-release-age", "duration"],
     policy: ["policy", "stringSlice"],
     selection: ["selection", "string"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],
   },
   "report": {
@@ -1360,11 +1400,13 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     minReleaseAge: ["min-release-age", "duration"],
     out: ["out", "string"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],
   },
   "services": {
     liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     minReleaseAge: ["min-release-age", "duration"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],
   },
   "verify": {
@@ -1382,6 +1424,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
     root: ["root", "stringArray"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     terraformPath: ["terraform-path", "string"],
     untrustedRoots: ["untrusted-roots", "bool"],
     verbose: ["verbose", "bool"],
@@ -1390,6 +1433,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     format: ["format", "string"],
     liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     minReleaseAge: ["min-release-age", "duration"],
+    stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],
   },
 };
