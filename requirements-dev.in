@@ -1,0 +1,4 @@
+# What the packaging tests and the lint of the scripts need. Compiled with hashes into requirements-dev.txt:
+#   uv pip compile --generate-hashes --universal --python-version 3.11 requirements-dev.in -o requirements-dev.txt
+pytest==9.2.0
+ruff==0.17.6

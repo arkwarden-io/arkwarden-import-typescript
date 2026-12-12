@@ -22,7 +22,7 @@ Node 22 or later, and Python for the scripts. The commands are in the README's "
 
 ```sh
 npm ci --ignore-scripts
-python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
+python3 -m venv .venv && . .venv/bin/activate && pip install --require-hashes -r requirements-dev.txt
 python scripts/generate.py                  # generated files are committed; CI fails on a difference
 python scripts/check-vendored
 npm test && pytest
