@@ -17,8 +17,9 @@ name: release
 # (the scope must exist on npm, with this repository as the trusted publisher of each package:
 # @arkwarden/import, @arkwarden/import-types, and @arkwarden/import-aws, -azure, -google with the six
 # platform packages each: @arkwarden/import-<cloud>-<os>-<cpu>, workflow release.yml, environment `npm`).
-# npm can only add a trusted publisher to a package that exists, so the very first publish of a
-# package needs the NPM_TOKEN secret of the environment `npm`; delete it afterwards.
+# No token is used: every package is published through trusted publishing, with provenance. npm can
+# only add a trusted publisher to a package that exists, so a package that is new to a release needs
+# a placeholder published and its trusted publisher added before the release is run.
 
 on:
   workflow_dispatch:
@@ -231,8 +232,7 @@ jobs:
     if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Protected environment: main only. NPM_TOKEN (first publish of a package only) lives here, and
-    # the npm trusted publishers require this environment.
+    # Protected environment: main only. The npm trusted publishers require this environment.
     environment: npm
     permissions:
       contents: read
@@ -262,17 +262,6 @@ jobs:
           cd dist
           echo "${EXPECTED_SUMS_SHA256}  SHA256SUMS" | sha256sum --check --strict
           sha256sum --check --strict SHA256SUMS
-      # BOOTSTRAP ONLY: a trusted publisher can only be added to a package that exists, so the very first
-      # publish of each needs a token. Written only when the secret is set, because an EMPTY
-      # NODE_AUTH_TOKEN is still a value and would stop npm using OIDC.
-      - name: Use NPM_TOKEN when it is set
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "$NPM_TOKEN" ]; then
-            echo "::add-mask::$NPM_TOKEN"
-            echo "NODE_AUTH_TOKEN=$NPM_TOKEN" >> "$GITHUB_ENV"
-          fi
       # The platform packages first, then the packages that list them, then the types, then the client.
       # A release candidate goes to the `next` tag and never becomes `latest`.
       - name: Publish, with provenance
