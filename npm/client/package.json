@@ -23,7 +23,7 @@
     "test": "tsc -p tsconfig.test.json && node --test \"dist-test/test/*.test.js\""
   },
   "dependencies": {
-    "@arkwarden/import-types": "0.1.0"
+    "@arkwarden/import-types": "0.1.2"
   },
   "peerDependencies": {
     "@arkwarden/import-aws": "~0.1.0",
