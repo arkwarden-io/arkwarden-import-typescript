@@ -112,7 +112,7 @@ describe("the sync twin with a timeout", posix, () => {
 // The binary is a copy of node, made to act as one by a script it preloads, so this runs where
 // the shell stand-in cannot. The stand-in starts a process of its own, as the binary starts Terraform.
 describe("a command that has started another process", () => {
-  it("is ended, with the process it started where the platform can, when it times out", async () => {
+  it("is ended, with the process it started, when it times out", async () => {
     const work = mkdtempSync(join(tmpdir(), "ak-node-"));
     const exe = join(work, process.platform === "win32" ? "arkwarden-import.exe" : "arkwarden-import");
     copyFileSync(process.execPath, exe);
@@ -132,8 +132,22 @@ setInterval(() => {}, 1000);
     const [parent, child] = readFileSync(pids, "utf8").trim().split("\n").map(Number) as [number, number];
     try {
       assert.ok(await gone(parent), "the command is still running");
-      // Where there are process groups (POSIX) only the command gets the signal; on Windows the tree is ended.
-      if (process.platform === "win32") assert.ok(await gone(child), "the process it started is still running");
+      assert.ok(await gone(child), "the process it started is still running");
+    } finally {
+      if (alive(child)) process.kill(child);
+    }
+  });
+
+  it("is stopped through its stdin, and what it leaves behind is ended", posix, async () => {
+    const work = mkdtempSync(join(tmpdir(), "ak-left-"));
+    const exe = join(work, "arkwarden-import");
+    const pids = join(work, "pids");
+    writeFileSync(exe, `#!/bin/sh\nsleep 600 > /dev/null 2>&1 < /dev/null &\necho "$$ $!" > "${pids}"\ncat > /dev/null\n`, { mode: 0o755 });
+    await assert.rejects(run(exe, [], { timeout: 1000, graceMs: 20_000 }), /timed out/);
+    const [parent, child] = readFileSync(pids, "utf8").trim().split(" ").map(Number) as [number, number];
+    try {
+      assert.ok(await gone(parent), "the command is still running");
+      assert.ok(await gone(child), "the process it left is still running");
     } finally {
       if (alive(child)) process.kill(child);
     }
