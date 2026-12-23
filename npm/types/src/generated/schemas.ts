@@ -2837,14 +2837,15 @@ export const SCHEMAS: Record<string, object> = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/run-v1.schema.json",
     "title": "arkwarden-import run, version 1",
-    "description": "What arkwarden-import export writes of one run of a command that leaves something to describe it by: import, incremental (an import that adds to the roots it finds), drift, discover or verify. Its command and outcome, and how it was started and by whom (attribution); for an import or an incremental import also its exit code, the tool and engine versions and the coverage counts. No resources and no messages.",
+    "description": "What arkwarden-import export writes of one run of a command that leaves something to describe it by: import, incremental (an import that adds to the roots it finds), drift, discover or verify. Its command and outcome, and how it was started and by whom (attribution); for an import or an incremental import also its exit code, the tool and engine versions, the coverage counts and the provider versions its lock files selected. No resources and no messages.",
     "type": "object",
     "additionalProperties": false,
     "required": [
       "schema",
       "run_id",
       "command",
-      "outcome"
+      "outcome",
+      "cloud_accounts"
     ],
     "properties": {
       "schema": {
@@ -2852,6 +2853,16 @@ export const SCHEMAS: Record<string, object> = {
       },
       "run_id": {
         "$ref": "#/$defs/uuid"
+      },
+      "cloud_accounts": {
+        "description": "The cloud accounts, subscriptions or projects the document is about, by provider and ID, at least one: what a control plane holds to the plan limit on cloud accounts. They are the accounts of the roots the run, the gate or the drift check covers.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1000,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/$defs/cloud_account"
+        }
       },
       "request_id": {
         "type": "string",
@@ -2893,6 +2904,32 @@ export const SCHEMAS: Record<string, object> = {
       },
       "coverage": {
         "$ref": "#/$defs/counts"
+      },
+      "providers": {
+        "description": "The provider releases the run's own terraform or tofu init selected, from the .terraform.lock.hcl of its roots (not the constraints in required_providers): the source address and the version, sorted by source and then version, without repeats. Left out when no lock file was found or none could be read.",
+        "type": "array",
+        "maxItems": 50,
+        "uniqueItems": true,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "version"
+          ],
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
       },
       "failure_codes": {
         "type": "array",
@@ -2938,6 +2975,29 @@ export const SCHEMAS: Record<string, object> = {
       }
     ],
     "$defs": {
+      "cloud_account": {
+        "description": "One cloud account, subscription or project: its provider, as the OCSF inventory names it, and its ID, as the OCSF inventory has it.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "account_uid"
+        ],
+        "properties": {
+          "provider": {
+            "enum": [
+              "AWS",
+              "Azure",
+              "GCP"
+            ]
+          },
+          "account_uid": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
       "uuid": {
         "type": "string",
         "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -3099,7 +3159,8 @@ export const SCHEMAS: Record<string, object> = {
       "schema",
       "run_id",
       "passed",
-      "checks"
+      "checks",
+      "cloud_accounts"
     ],
     "properties": {
       "schema": {
@@ -3107,6 +3168,16 @@ export const SCHEMAS: Record<string, object> = {
       },
       "run_id": {
         "$ref": "#/$defs/uuid"
+      },
+      "cloud_accounts": {
+        "description": "The cloud accounts, subscriptions or projects the document is about, by provider and ID, at least one: what a control plane holds to the plan limit on cloud accounts. They are the accounts of the roots the run, the gate or the drift check covers.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1000,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/$defs/cloud_account"
+        }
       },
       "passed": {
         "type": "boolean"
@@ -3119,6 +3190,29 @@ export const SCHEMAS: Record<string, object> = {
       }
     },
     "$defs": {
+      "cloud_account": {
+        "description": "One cloud account, subscription or project: its provider, as the OCSF inventory names it, and its ID, as the OCSF inventory has it.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "account_uid"
+        ],
+        "properties": {
+          "provider": {
+            "enum": [
+              "AWS",
+              "Azure",
+              "GCP"
+            ]
+          },
+          "account_uid": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
       "uuid": {
         "type": "string",
         "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -3607,7 +3701,8 @@ export const SCHEMAS: Record<string, object> = {
       "drift_found",
       "totals",
       "roots",
-      "redaction"
+      "redaction",
+      "cloud_accounts"
     ],
     "properties": {
       "schema": {
@@ -3615,6 +3710,16 @@ export const SCHEMAS: Record<string, object> = {
       },
       "run_id": {
         "$ref": "#/$defs/uuid"
+      },
+      "cloud_accounts": {
+        "description": "The cloud accounts, subscriptions or projects the document is about, by provider and ID, at least one: what a control plane holds to the plan limit on cloud accounts. They are the accounts of the roots the run, the gate or the drift check covers.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1000,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/$defs/cloud_account"
+        }
       },
       "generated_at": {
         "$ref": "#/$defs/timestamp"
@@ -3732,6 +3837,29 @@ export const SCHEMAS: Record<string, object> = {
       }
     },
     "$defs": {
+      "cloud_account": {
+        "description": "One cloud account, subscription or project: its provider, as the OCSF inventory names it, and its ID, as the OCSF inventory has it.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "account_uid"
+        ],
+        "properties": {
+          "provider": {
+            "enum": [
+              "AWS",
+              "Azure",
+              "GCP"
+            ]
+          },
+          "account_uid": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
       "uuid": {
         "type": "string",
         "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
