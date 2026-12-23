@@ -18,8 +18,8 @@ export interface RunOptions {
    * Milliseconds a command may take. Then its stdin is closed, which a binary that supports
    * `ARKWARDEN_IMPORT_STOP_ON_STDIN_CLOSE` (the client always sets it) takes as Ctrl-C: it stops
    * and writes its report, the same on every OS. If it has not stopped after `graceMs`, on Windows
-   * it is ended with the processes it started; elsewhere it is sent SIGTERM, and SIGKILL after
-   * another `graceMs`.
+   * it is ended with the processes it started; elsewhere its process group, which holds the
+   * processes it started, is sent SIGTERM, and SIGKILL after another `graceMs`.
    */
   timeout?: number | undefined;
   /** Aborting it stops the command, as `timeout` does. */
@@ -74,6 +74,9 @@ export function run(binary: string, args: readonly string[], options: RunOptions
       stdio: ["pipe", "pipe", "pipe"],
       // the `mcp` command serves over its stdin, which must stay open and is not the client's to close
       env: environment(options.env, args[0] !== "mcp"),
+      // POSIX: the leader of a process group of its own, so that the group can be stopped with it.
+      // On Windows this would open a console window, and taskkill ends the tree there.
+      detached: process.platform !== "win32",
       ...(options.cwd !== undefined ? { cwd: options.cwd } : {}),
     });
     // a command that has already ended no longer reads it
@@ -104,8 +107,8 @@ export function run(binary: string, args: readonly string[], options: RunOptions
           killTree(child);
           return;
         }
-        child.kill("SIGTERM");
-        killTimer = setTimeout(() => child.kill("SIGKILL"), grace);
+        signalGroup(child, "SIGTERM");
+        killTimer = setTimeout(() => signalGroup(child, "SIGKILL"), grace);
       }, grace);
     };
     const timer = options.timeout === undefined ? undefined : setTimeout(() => stop(new Error(`timed out after ${options.timeout}ms`)), options.timeout);
@@ -122,6 +125,10 @@ export function run(binary: string, args: readonly string[], options: RunOptions
       done();
       reject(e.code === "ENOENT" || e.code === "EACCES" ? new BinaryNotFound(`cannot run ${binary}: ${e.message}`) : e);
     });
+    child.on("exit", () => {
+      // What a stopped command leaves of its group is ended with it.
+      if (stopping && process.platform !== "win32") signalGroup(child, "SIGKILL");
+    });
     child.on("close", (status, signal) => {
       done();
       if (failure) {
@@ -131,6 +138,16 @@ export function run(binary: string, args: readonly string[], options: RunOptions
       resolve({ exitCode: exitCode(status, signal), stdout: Buffer.concat(out).toString("utf8"), stderr: err.map((l) => `${l}\n`).join("") });
     });
   });
+}
+
+/** POSIX: signal a command and the processes it started: the group it leads, whose id is its pid. */
+function signalGroup(child: ChildProcess, signal: NodeJS.Signals): void {
+  if (child.pid === undefined) return;
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    // the group has ended already
+  }
 }
 
 /**
