@@ -11,8 +11,22 @@ export type Uuid = string;
 export interface Gate {
   schema: "arkwarden-import/gate/v1";
   run_id: Uuid;
+  /**
+   * The cloud accounts, subscriptions or projects the document is about, by provider and ID, at least one: what a control plane holds to the plan limit on cloud accounts. They are the accounts of the roots the run, the gate or the drift check covers.
+   *
+   * @minItems 1
+   * @maxItems 1000
+   */
+  cloud_accounts: [CloudAccount, ...CloudAccount[]];
   passed: boolean;
   checks: Check[];
+}
+/**
+ * One cloud account, subscription or project: its provider, as the OCSF inventory names it, and its ID, as the OCSF inventory has it.
+ */
+export interface CloudAccount {
+  provider: "AWS" | "Azure" | "GCP";
+  account_uid: string;
 }
 export interface Check {
   id: "G1" | "G2" | "G3" | "G4" | "G5" | "G6" | "G7" | "G8";

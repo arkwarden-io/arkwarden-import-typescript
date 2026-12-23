@@ -31,6 +31,9 @@ updates:
         patterns: ["*"]
     cooldown:
       default-days: 7
+    # The packages of this repository are versioned together with it, not by an update.
+    ignore:
+      - dependency-name: "@arkwarden/import*"
 
   # pytest and ruff, which the packaging tests and the lint of the scripts
   # use (requirements-dev.txt, hash-pinned, compiled from requirements-dev.in).
