@@ -89,6 +89,18 @@ export interface Resource {
    */
   reason?: string;
   /**
+   * The team of the configuration file's ownership section that owns the resource.
+   */
+  team?: string;
+  /**
+   * Written by discover: the entry is included as one of ownership.ours.
+   */
+  ours?: boolean;
+  /**
+   * The team that what refers to a resource of unclear owner points at. It decides nothing.
+   */
+  team_hint?: string;
+  /**
    * For people; arkwarden-import keeps it.
    */
   note?: string;
@@ -106,9 +118,9 @@ export interface Resource {
     level: "deny" | "warn";
     message: string;
     /**
-     * inventory: judged from the entry alone, before any provider read.
+     * inventory: judged from the entry alone, before any provider read. generated: judged from the resource's generated configuration, by import --policy-preview.
      */
-    stage: "inventory";
+    stage: "inventory" | "generated";
   }[];
   /**
    * Marks a resource discover found after the file was first written; remove the mark once the entry is reviewed.

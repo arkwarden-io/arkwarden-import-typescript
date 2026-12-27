@@ -43,11 +43,21 @@ export interface Resource {
     | "terraform_root"
     | "cloudformation"
     | "other_tool"
-    | "cloud";
+    | "cloud"
+    | "team"
+    | "unclear";
   /**
    * Who owns the resource, as its tags say (owner is what manages it); absent when they say none, or when the tag was dropped.
    */
   owned_by?: string;
+  /**
+   * The team of the configuration file's ownership section that owns it.
+   */
+  team?: string;
+  /**
+   * The team that what refers to a resource of unclear owner points at. It decides nothing.
+   */
+  team_hint?: string;
   findings?: ResourceFindings;
 }
 /**
