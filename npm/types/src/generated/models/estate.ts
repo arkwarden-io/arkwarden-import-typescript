@@ -25,6 +25,8 @@ export interface Counts {
   cloud_managed: Count;
   excluded: Count;
   coverage_percent: number | null;
+  other_team?: Count;
+  owner_unclear?: Count;
 }
 export interface TierCounts {
   critical: Count;
@@ -41,6 +43,8 @@ export interface Scope {
   cloud_managed: Count;
   excluded: Count;
   coverage_percent: number | null;
+  other_team?: Count;
+  owner_unclear?: Count;
   unmanaged_by_tier: TierCounts;
   listing: Listing;
 }
@@ -62,4 +66,12 @@ export interface Ranked {
   tier: Tier;
   score: number;
   reasons: string[];
+  /**
+   * The team of the configuration file's ownership section that owns it.
+   */
+  team?: string;
+  /**
+   * The team that what refers to a resource of unclear owner points at. It decides nothing.
+   */
+  team_hint?: string;
 }

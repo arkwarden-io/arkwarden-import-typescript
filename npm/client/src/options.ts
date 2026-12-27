@@ -28,6 +28,7 @@ export interface AwsOptions {
   forceUnlock?: boolean;
   format?: string;
   id?: string[];
+  ignore?: string;
   importsInModules?: boolean;
   includeOwned?: boolean;
   incremental?: boolean;
@@ -46,7 +47,10 @@ export interface AwsOptions {
   parallel?: number;
   policy?: string[];
   policyFailOn?: string;
+  policyFailOnUnjudged?: boolean;
+  policyPreview?: boolean;
   policyStyle?: string;
+  printAccounts?: boolean;
   profile?: string;
   queryTypes?: string[];
   rateLimit?: number;
@@ -88,6 +92,7 @@ export interface AzureOptions {
   forceUnlock?: boolean;
   format?: string;
   id?: string[];
+  ignore?: string;
   importsInModules?: boolean;
   includeOwned?: boolean;
   incremental?: boolean;
@@ -106,6 +111,9 @@ export interface AzureOptions {
   parallel?: number;
   policy?: string[];
   policyFailOn?: string;
+  policyFailOnUnjudged?: boolean;
+  policyPreview?: boolean;
+  printAccounts?: boolean;
   queryTypes?: string[];
   rateLimit?: number;
   regenerate?: boolean;
@@ -173,6 +181,7 @@ export interface DiscoverAwsOptions {
   forceUnlock?: boolean;
   format?: string;
   id?: string[];
+  ignore?: string;
   importsInModules?: boolean;
   includeOwned?: boolean;
   incremental?: boolean;
@@ -191,7 +200,9 @@ export interface DiscoverAwsOptions {
   parallel?: number;
   pick?: boolean;
   policy?: string[];
+  policyExclude?: string;
   policyStyle?: string;
+  printAccounts?: boolean;
   profile?: string;
   queryTypes?: string[];
   rateLimit?: number;
@@ -236,6 +247,7 @@ export interface DiscoverAzureOptions {
   forceUnlock?: boolean;
   format?: string;
   id?: string[];
+  ignore?: string;
   importsInModules?: boolean;
   includeOwned?: boolean;
   incremental?: boolean;
@@ -254,6 +266,8 @@ export interface DiscoverAzureOptions {
   parallel?: number;
   pick?: boolean;
   policy?: string[];
+  policyExclude?: string;
+  printAccounts?: boolean;
   queryTypes?: string[];
   rateLimit?: number;
   regenerate?: boolean;
@@ -297,6 +311,7 @@ export interface DiscoverGoogleOptions {
   forceUnlock?: boolean;
   format?: string;
   id?: string[];
+  ignore?: string;
   importsInModules?: boolean;
   includeOwned?: boolean;
   incremental?: boolean;
@@ -315,6 +330,8 @@ export interface DiscoverGoogleOptions {
   parallel?: number;
   pick?: boolean;
   policy?: string[];
+  policyExclude?: string;
+  printAccounts?: boolean;
   projects?: string[];
   queryTypes?: string[];
   rateLimit?: number;
@@ -438,6 +455,7 @@ export interface GoogleOptions {
   forceUnlock?: boolean;
   format?: string;
   id?: string[];
+  ignore?: string;
   importsInModules?: boolean;
   includeOwned?: boolean;
   incremental?: boolean;
@@ -456,6 +474,9 @@ export interface GoogleOptions {
   parallel?: number;
   policy?: string[];
   policyFailOn?: string;
+  policyFailOnUnjudged?: boolean;
+  policyPreview?: boolean;
+  printAccounts?: boolean;
   projects?: string[];
   queryTypes?: string[];
   rateLimit?: number;
@@ -499,6 +520,7 @@ export interface ImportAwsOptions {
   forceUnlock?: boolean;
   format?: string;
   id?: string[];
+  ignore?: string;
   importsInModules?: boolean;
   includeOwned?: boolean;
   incremental?: boolean;
@@ -517,7 +539,10 @@ export interface ImportAwsOptions {
   parallel?: number;
   policy?: string[];
   policyFailOn?: string;
+  policyFailOnUnjudged?: boolean;
+  policyPreview?: boolean;
   policyStyle?: string;
+  printAccounts?: boolean;
   profile?: string;
   queryTypes?: string[];
   rateLimit?: number;
@@ -559,6 +584,7 @@ export interface ImportAzureOptions {
   forceUnlock?: boolean;
   format?: string;
   id?: string[];
+  ignore?: string;
   importsInModules?: boolean;
   includeOwned?: boolean;
   incremental?: boolean;
@@ -577,6 +603,9 @@ export interface ImportAzureOptions {
   parallel?: number;
   policy?: string[];
   policyFailOn?: string;
+  policyFailOnUnjudged?: boolean;
+  policyPreview?: boolean;
+  printAccounts?: boolean;
   queryTypes?: string[];
   rateLimit?: number;
   regenerate?: boolean;
@@ -617,6 +646,7 @@ export interface ImportGoogleOptions {
   forceUnlock?: boolean;
   format?: string;
   id?: string[];
+  ignore?: string;
   importsInModules?: boolean;
   includeOwned?: boolean;
   incremental?: boolean;
@@ -635,6 +665,9 @@ export interface ImportGoogleOptions {
   parallel?: number;
   policy?: string[];
   policyFailOn?: string;
+  policyFailOnUnjudged?: boolean;
+  policyPreview?: boolean;
+  printAccounts?: boolean;
   projects?: string[];
   queryTypes?: string[];
   rateLimit?: number;
@@ -682,6 +715,7 @@ export interface PolicyOptions {
   liftHashicorpHold?: boolean;
   minReleaseAge?: string;
   policy?: string[];
+  policyExclude?: string;
   selection?: string;
   stopOnStdinClose?: boolean;
   verbose?: boolean;
@@ -771,6 +805,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     forceUnlock: ["force-unlock", "bool"],
     format: ["format", "string"],
     id: ["id", "stringArray"],
+    ignore: ["ignore", "string"],
     importsInModules: ["imports-in-modules", "bool"],
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
@@ -789,7 +824,10 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
     policyFailOn: ["policy-fail-on", "string"],
+    policyFailOnUnjudged: ["policy-fail-on-unjudged", "bool"],
+    policyPreview: ["policy-preview", "bool"],
     policyStyle: ["policy-style", "string"],
+    printAccounts: ["print-accounts", "bool"],
     profile: ["profile", "string"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
@@ -829,6 +867,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     forceUnlock: ["force-unlock", "bool"],
     format: ["format", "string"],
     id: ["id", "stringArray"],
+    ignore: ["ignore", "string"],
     importsInModules: ["imports-in-modules", "bool"],
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
@@ -847,6 +886,9 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
     policyFailOn: ["policy-fail-on", "string"],
+    policyFailOnUnjudged: ["policy-fail-on-unjudged", "bool"],
+    policyPreview: ["policy-preview", "bool"],
+    printAccounts: ["print-accounts", "bool"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
     regenerate: ["regenerate", "bool"],
@@ -908,6 +950,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     forceUnlock: ["force-unlock", "bool"],
     format: ["format", "string"],
     id: ["id", "stringArray"],
+    ignore: ["ignore", "string"],
     importsInModules: ["imports-in-modules", "bool"],
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
@@ -926,7 +969,9 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     pick: ["pick", "bool"],
     policy: ["policy", "stringSlice"],
+    policyExclude: ["policy-exclude", "string"],
     policyStyle: ["policy-style", "string"],
+    printAccounts: ["print-accounts", "bool"],
     profile: ["profile", "string"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
@@ -969,6 +1014,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     forceUnlock: ["force-unlock", "bool"],
     format: ["format", "string"],
     id: ["id", "stringArray"],
+    ignore: ["ignore", "string"],
     importsInModules: ["imports-in-modules", "bool"],
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
@@ -987,6 +1033,8 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     pick: ["pick", "bool"],
     policy: ["policy", "stringSlice"],
+    policyExclude: ["policy-exclude", "string"],
+    printAccounts: ["print-accounts", "bool"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
     regenerate: ["regenerate", "bool"],
@@ -1028,6 +1076,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     forceUnlock: ["force-unlock", "bool"],
     format: ["format", "string"],
     id: ["id", "stringArray"],
+    ignore: ["ignore", "string"],
     importsInModules: ["imports-in-modules", "bool"],
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
@@ -1046,6 +1095,8 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     pick: ["pick", "bool"],
     policy: ["policy", "stringSlice"],
+    policyExclude: ["policy-exclude", "string"],
+    printAccounts: ["print-accounts", "bool"],
     projects: ["projects", "stringSlice"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
@@ -1159,6 +1210,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     forceUnlock: ["force-unlock", "bool"],
     format: ["format", "string"],
     id: ["id", "stringArray"],
+    ignore: ["ignore", "string"],
     importsInModules: ["imports-in-modules", "bool"],
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
@@ -1177,6 +1229,9 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
     policyFailOn: ["policy-fail-on", "string"],
+    policyFailOnUnjudged: ["policy-fail-on-unjudged", "bool"],
+    policyPreview: ["policy-preview", "bool"],
+    printAccounts: ["print-accounts", "bool"],
     projects: ["projects", "stringSlice"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
@@ -1218,6 +1273,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     forceUnlock: ["force-unlock", "bool"],
     format: ["format", "string"],
     id: ["id", "stringArray"],
+    ignore: ["ignore", "string"],
     importsInModules: ["imports-in-modules", "bool"],
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
@@ -1236,7 +1292,10 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
     policyFailOn: ["policy-fail-on", "string"],
+    policyFailOnUnjudged: ["policy-fail-on-unjudged", "bool"],
+    policyPreview: ["policy-preview", "bool"],
     policyStyle: ["policy-style", "string"],
+    printAccounts: ["print-accounts", "bool"],
     profile: ["profile", "string"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
@@ -1276,6 +1335,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     forceUnlock: ["force-unlock", "bool"],
     format: ["format", "string"],
     id: ["id", "stringArray"],
+    ignore: ["ignore", "string"],
     importsInModules: ["imports-in-modules", "bool"],
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
@@ -1294,6 +1354,9 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
     policyFailOn: ["policy-fail-on", "string"],
+    policyFailOnUnjudged: ["policy-fail-on-unjudged", "bool"],
+    policyPreview: ["policy-preview", "bool"],
+    printAccounts: ["print-accounts", "bool"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
     regenerate: ["regenerate", "bool"],
@@ -1332,6 +1395,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     forceUnlock: ["force-unlock", "bool"],
     format: ["format", "string"],
     id: ["id", "stringArray"],
+    ignore: ["ignore", "string"],
     importsInModules: ["imports-in-modules", "bool"],
     includeOwned: ["include-owned", "bool"],
     incremental: ["incremental", "bool"],
@@ -1350,6 +1414,9 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     parallel: ["parallel", "int"],
     policy: ["policy", "stringSlice"],
     policyFailOn: ["policy-fail-on", "string"],
+    policyFailOnUnjudged: ["policy-fail-on-unjudged", "bool"],
+    policyPreview: ["policy-preview", "bool"],
+    printAccounts: ["print-accounts", "bool"],
     projects: ["projects", "stringSlice"],
     queryTypes: ["query-types", "stringSlice"],
     rateLimit: ["rate-limit", "float64"],
@@ -1391,6 +1458,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     liftHashicorpHold: ["lift-hashicorp-hold", "bool"],
     minReleaseAge: ["min-release-age", "duration"],
     policy: ["policy", "stringSlice"],
+    policyExclude: ["policy-exclude", "string"],
     selection: ["selection", "string"],
     stopOnStdinClose: ["stop-on-stdin-close", "bool"],
     verbose: ["verbose", "bool"],

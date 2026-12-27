@@ -30,6 +30,10 @@ export interface Report {
   departed?: Move[];
   incomplete_handovers?: IncompleteHandover[];
   kept_roots?: KeptRoot[];
+  /**
+   * The teams of the configuration file's ownership section whose resources the repository holds. Omitted without the section.
+   */
+  ours?: string[];
   split_roots?: SplitRoot[];
   merges?: Merge[];
   scopes?: ScopeCount[];
@@ -41,6 +45,10 @@ export interface Report {
   owners?: OwnerCount[];
   cloudformation_stacks?: Stack[];
   findings?: Finding[];
+  /**
+   * The scanners of the verification gate that ran, whether or not they found anything, each once. Omitted when none ran.
+   */
+  scanners?: Scanner[];
   names?: Names;
   exit_code: 0 | 1 | 2 | 3 | 6 | 130 | 143;
 }
@@ -85,15 +93,27 @@ export interface Policy {
    */
   fail_on: "failure" | "warning" | "never";
   /**
-   * The findings reached fail_on: the import exited with 6 before it read anything from the cloud or generated anything.
+   * --policy-fail-on-unjudged. Omitted when not set.
+   */
+  fail_on_unjudged?: boolean;
+  /**
+   * The findings reached fail_on, or fail_on_unjudged is set and unjudged is above zero: the import exited with 6 before it read anything from the cloud or generated anything.
    */
   stopped: boolean;
+  /**
+   * The judgement is of what the selection takes in of the listing, made once everything was listed and before any root was generated. Omitted when the import stopped before listing, or has no gate.
+   */
+  after_listing?: boolean;
   digest: string;
   engine: string;
   selected: Count;
   breaking: Count;
   failures: Count;
   warnings: Count;
+  /**
+   * The selected entries whose tags weren't read, which a rule on tags skips. Omitted when none.
+   */
+  unjudged?: number;
   findings: PolicyFinding[];
 }
 export interface PolicyFinding {
@@ -114,6 +134,8 @@ export interface TypeCount {
   managed?: Count;
   other_tool?: Count;
   cloud?: Count;
+  other_team?: Count;
+  owner_unclear?: Count;
 }
 export interface Directory {
   path: string;
@@ -136,6 +158,14 @@ export interface Resource {
    * Who owns it, as its tags say; omitted when they say none or weren't read.
    */
   owner?: string;
+  /**
+   * The team of the configuration file's ownership section that owns it.
+   */
+  team?: string;
+  /**
+   * The team that what refers to a resource of unclear owner points at. It decides nothing.
+   */
+  team_hint?: string;
 }
 export interface LeftOut {
   address: string;
@@ -145,6 +175,14 @@ export interface LeftOut {
    * Who owns it, as its tags say; omitted when they say none or weren't read.
    */
   owner?: string;
+  /**
+   * The team of the configuration file's ownership section that owns it.
+   */
+  team?: string;
+  /**
+   * The team that what refers to a resource of unclear owner points at. It decides nothing.
+   */
+  team_hint?: string;
 }
 export interface Secret {
   variable: string;
@@ -197,11 +235,21 @@ export interface Excluded {
     | "cloudformation"
     | "other_tool"
     | "cloud"
-    | "selection";
+    | "selection"
+    | "team"
+    | "unclear";
   /**
    * Who owns it, as its tags say (owner is what manages it); omitted when they say none or weren't read.
    */
   owned_by?: string;
+  /**
+   * The team of the configuration file's ownership section that owns it.
+   */
+  team?: string;
+  /**
+   * The team that what refers to a resource of unclear owner points at. It decides nothing.
+   */
+  team_hint?: string;
 }
 export interface Total {
   discovered: Count;
@@ -213,6 +261,8 @@ export interface Total {
   managed?: Count;
   other_tool?: Count;
   cloud?: Count;
+  other_team?: Count;
+  owner_unclear?: Count;
 }
 export interface NotInCloud {
   path: string;
@@ -303,6 +353,8 @@ export interface ScopeCount {
   managed?: Count;
   other_tool?: Count;
   cloud?: Count;
+  other_team?: Count;
+  owner_unclear?: Count;
 }
 export interface Listing {
   scope: string;
@@ -322,6 +374,8 @@ export interface TagCount {
   managed?: Count;
   other_tool?: Count;
   cloud?: Count;
+  other_team?: Count;
+  owner_unclear?: Count;
 }
 export interface OwnerCount {
   /**
@@ -337,6 +391,8 @@ export interface OwnerCount {
   managed?: Count;
   other_tool?: Count;
   cloud?: Count;
+  other_team?: Count;
+  owner_unclear?: Count;
 }
 export interface Stack {
   name: string;
@@ -385,6 +441,13 @@ export interface StackMatch {
   id: string;
   path?: string;
   address?: string;
+}
+export interface Scanner {
+  name: string;
+  /**
+   * The release the tool says it is. Omitted when it doesn't say.
+   */
+  version?: string;
 }
 /**
  * The cloud names of what was imported: those the vendor's published rule for their type would refuse today, and, where the selection file sets a naming convention, those off it, with counts of the names judged and not judged. Report only: nothing is renamed and the generated Terraform is unchanged. Names are read from the plan the verification gate runs, so judging them makes no cloud request. Absent from a report an earlier release wrote.

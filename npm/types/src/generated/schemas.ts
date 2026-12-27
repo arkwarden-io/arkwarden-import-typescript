@@ -122,6 +122,13 @@ export const SCHEMAS: Record<string, object> = {
           "$ref": "#/$defs/kept_root"
         }
       },
+      "ours": {
+        "description": "The teams of the configuration file's ownership section whose resources the repository holds. Omitted without the section.",
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "split_roots": {
         "type": "array",
         "items": {
@@ -170,6 +177,13 @@ export const SCHEMAS: Record<string, object> = {
         "items": {
           "$ref": "#/$defs/finding"
         }
+      },
+      "scanners": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/scanner"
+        },
+        "description": "The scanners of the verification gate that ran, whether or not they found anything, each once. Omitted when none ran."
       },
       "names": {
         "$ref": "#/$defs/names"
@@ -326,9 +340,17 @@ export const SCHEMAS: Record<string, object> = {
             ],
             "description": "--policy-fail-on."
           },
+          "fail_on_unjudged": {
+            "type": "boolean",
+            "description": "--policy-fail-on-unjudged. Omitted when not set."
+          },
           "stopped": {
             "type": "boolean",
-            "description": "The findings reached fail_on: the import exited with 6 before it read anything from the cloud or generated anything."
+            "description": "The findings reached fail_on, or fail_on_unjudged is set and unjudged is above zero: the import exited with 6 before it read anything from the cloud or generated anything."
+          },
+          "after_listing": {
+            "type": "boolean",
+            "description": "The judgement is of what the selection takes in of the listing, made once everything was listed and before any root was generated. Omitted when the import stopped before listing, or has no gate."
           },
           "digest": {
             "type": "string"
@@ -348,11 +370,31 @@ export const SCHEMAS: Record<string, object> = {
           "warnings": {
             "$ref": "#/$defs/count"
           },
+          "unjudged": {
+            "$ref": "#/$defs/count",
+            "description": "The selected entries whose tags weren't read, which a rule on tags skips. Omitted when none."
+          },
           "findings": {
             "type": "array",
             "items": {
               "$ref": "#/$defs/policy_finding"
             }
+          }
+        }
+      },
+      "scanner": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "The release the tool says it is. Omitted when it doesn't say."
           }
         }
       },
@@ -447,6 +489,12 @@ export const SCHEMAS: Record<string, object> = {
           },
           "cloud": {
             "$ref": "#/$defs/count"
+          },
+          "other_team": {
+            "$ref": "#/$defs/count"
+          },
+          "owner_unclear": {
+            "$ref": "#/$defs/count"
           }
         }
       },
@@ -492,6 +540,12 @@ export const SCHEMAS: Record<string, object> = {
           },
           "cloud": {
             "$ref": "#/$defs/count"
+          },
+          "other_team": {
+            "$ref": "#/$defs/count"
+          },
+          "owner_unclear": {
+            "$ref": "#/$defs/count"
           }
         }
       },
@@ -536,6 +590,12 @@ export const SCHEMAS: Record<string, object> = {
             "$ref": "#/$defs/count"
           },
           "cloud": {
+            "$ref": "#/$defs/count"
+          },
+          "other_team": {
+            "$ref": "#/$defs/count"
+          },
+          "owner_unclear": {
             "$ref": "#/$defs/count"
           }
         }
@@ -586,6 +646,12 @@ export const SCHEMAS: Record<string, object> = {
           },
           "cloud": {
             "$ref": "#/$defs/count"
+          },
+          "other_team": {
+            "$ref": "#/$defs/count"
+          },
+          "owner_unclear": {
+            "$ref": "#/$defs/count"
           }
         }
       },
@@ -631,6 +697,12 @@ export const SCHEMAS: Record<string, object> = {
             "$ref": "#/$defs/count"
           },
           "cloud": {
+            "$ref": "#/$defs/count"
+          },
+          "other_team": {
+            "$ref": "#/$defs/count"
+          },
+          "owner_unclear": {
             "$ref": "#/$defs/count"
           }
         }
@@ -719,6 +791,14 @@ export const SCHEMAS: Record<string, object> = {
           "owner": {
             "description": "Who owns it, as its tags say; omitted when they say none or weren't read.",
             "type": "string"
+          },
+          "team": {
+            "description": "The team of the configuration file's ownership section that owns it.",
+            "type": "string"
+          },
+          "team_hint": {
+            "description": "The team that what refers to a resource of unclear owner points at. It decides nothing.",
+            "type": "string"
           }
         }
       },
@@ -742,6 +822,14 @@ export const SCHEMAS: Record<string, object> = {
           },
           "owner": {
             "description": "Who owns it, as its tags say; omitted when they say none or weren't read.",
+            "type": "string"
+          },
+          "team": {
+            "description": "The team of the configuration file's ownership section that owns it.",
+            "type": "string"
+          },
+          "team_hint": {
+            "description": "The team that what refers to a resource of unclear owner points at. It decides nothing.",
             "type": "string"
           }
         }
@@ -902,11 +990,21 @@ export const SCHEMAS: Record<string, object> = {
               "cloudformation",
               "other_tool",
               "cloud",
-              "selection"
+              "selection",
+              "team",
+              "unclear"
             ]
           },
           "owned_by": {
             "description": "Who owns it, as its tags say (owner is what manages it); omitted when they say none or weren't read.",
+            "type": "string"
+          },
+          "team": {
+            "description": "The team of the configuration file's ownership section that owns it.",
+            "type": "string"
+          },
+          "team_hint": {
+            "description": "The team that what refers to a resource of unclear owner points at. It decides nothing.",
             "type": "string"
           }
         }
@@ -1820,6 +1918,18 @@ export const SCHEMAS: Record<string, object> = {
             "description": "Why the default rules exclude the resource.",
             "type": "string"
           },
+          "team": {
+            "description": "The team of the configuration file's ownership section that owns the resource.",
+            "type": "string"
+          },
+          "ours": {
+            "description": "Written by discover: the entry is included as one of ownership.ours.",
+            "type": "boolean"
+          },
+          "team_hint": {
+            "description": "The team that what refers to a resource of unclear owner points at. It decides nothing.",
+            "type": "string"
+          },
           "note": {
             "description": "For people; arkwarden-import keeps it.",
             "type": "string"
@@ -1852,9 +1962,10 @@ export const SCHEMAS: Record<string, object> = {
                   "type": "string"
                 },
                 "stage": {
-                  "description": "inventory: judged from the entry alone, before any provider read.",
+                  "description": "inventory: judged from the entry alone, before any provider read. generated: judged from the resource's generated configuration, by import --policy-preview.",
                   "enum": [
-                    "inventory"
+                    "inventory",
+                    "generated"
                   ]
                 }
               }
@@ -2603,13 +2714,23 @@ export const SCHEMAS: Record<string, object> = {
               "terraform_root",
               "cloudformation",
               "other_tool",
-              "cloud"
+              "cloud",
+              "team",
+              "unclear"
             ]
           },
           "owned_by": {
             "description": "Who owns the resource, as its tags say (owner is what manages it); absent when they say none, or when the tag was dropped.",
             "type": "string",
             "minLength": 1
+          },
+          "team": {
+            "description": "The team of the configuration file's ownership section that owns it.",
+            "type": "string"
+          },
+          "team_hint": {
+            "description": "The team that what refers to a resource of unclear owner points at. It decides nothing.",
+            "type": "string"
           },
           "findings": {
             "$ref": "#/$defs/resource_findings"
@@ -4785,6 +4906,12 @@ export const SCHEMAS: Record<string, object> = {
             ],
             "minimum": 0,
             "maximum": 100
+          },
+          "other_team": {
+            "$ref": "#/$defs/count"
+          },
+          "owner_unclear": {
+            "$ref": "#/$defs/count"
           }
         }
       },
@@ -4876,6 +5003,12 @@ export const SCHEMAS: Record<string, object> = {
             "minimum": 0,
             "maximum": 100
           },
+          "other_team": {
+            "$ref": "#/$defs/count"
+          },
+          "owner_unclear": {
+            "$ref": "#/$defs/count"
+          },
           "unmanaged_by_tier": {
             "$ref": "#/$defs/tierCounts"
           },
@@ -4944,6 +5077,14 @@ export const SCHEMAS: Record<string, object> = {
             "items": {
               "type": "string"
             }
+          },
+          "team": {
+            "description": "The team of the configuration file's ownership section that owns it.",
+            "type": "string"
+          },
+          "team_hint": {
+            "description": "The team that what refers to a resource of unclear owner points at. It decides nothing.",
+            "type": "string"
           }
         }
       }
