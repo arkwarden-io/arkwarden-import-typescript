@@ -201,6 +201,22 @@ describe("results and exit codes", posix, () => {
     assert.deepEqual(stub.calls().at(-1), ["discover", "aws", "--pick=false", "--regions=eu-west-2", "--format=json"]);
   });
 
+  it("returns no report or selection for a check, which writes none, whatever is on disk", async () => {
+    const work = mkdtempSync(join(tmpdir(), "ak-cwd-"));
+    const client = make(new Stub(), { stdout: "" }, { cwd: work });
+    assert.equal((await client.import({ check: true })).report, undefined);
+    mkdirSync(join(work, "infrastructure", "_reports"), { recursive: true });
+    copyFileSync(join(DOCUMENTS, "report", "empty.json"), join(work, "infrastructure", "_reports", "report.json"));
+    copyFileSync(join(DOCUMENTS, "selection", "edited.yaml"), join(work, "selection.yaml"));
+    const result = await client.import({ check: true });
+    assert.equal(result.outcome, "ok");
+    assert.equal(result.report, undefined);
+    assert.equal(client.importSync({ check: true }).report, undefined);
+    const discovered = await client.discover({ check: true });
+    assert.equal(discovered.selection, undefined);
+    assert.equal(discovered.selectionPath, undefined);
+  });
+
   it("run and command are the generic way", async () => {
     const stub = new Stub();
     const client = make(stub, { stdout: "hello\n", exit: 1 });

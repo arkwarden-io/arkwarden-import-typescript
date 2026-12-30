@@ -196,13 +196,15 @@ export class Client<C extends Cloud = Cloud> {
   #planImport(options: object): Call<ImportResult> {
     const argv = buildArgv(`import ${this.cloud}`, { ...options, format: "json" });
     const out = (options as { out?: string }).out ?? DEFAULT_OUT;
+    // A check writes no report, so one found on disk is not of this run.
+    const check = (options as { check?: boolean }).check === true;
     return {
       argv,
       finish: (raw) => {
         const common = this.#common("import", raw, argv);
         let report: ImportResult["report"];
         if (raw.stdout.trim() !== "") report = document("report", json(raw, argv, "import"), raw, argv);
-        else if (common.outcome !== "interrupted") {
+        else if (!check && common.outcome !== "interrupted") {
           const path = resolve(this.#path(out), "_reports", "report.json");
           try {
             report = document("report", readFileSync(path, "utf8"), raw, argv);
@@ -219,6 +221,7 @@ export class Client<C extends Cloud = Cloud> {
   #planDiscover(options: object): Call<DiscoverResult> {
     const argv = buildArgv(`discover ${this.cloud}`, { pick: false, ...options, format: "json" });
     const selectionName = (options as { selection?: string }).selection ?? "selection.yaml";
+    const check = (options as { check?: boolean }).check === true; // writes no selection file
     return {
       argv,
       finish: (raw) => {
@@ -226,7 +229,7 @@ export class Client<C extends Cloud = Cloud> {
         const summary = raw.stdout.trim() === "" ? undefined : (json(raw, argv, "discover") as Record<string, unknown>);
         const path = this.#path(selectionName);
         let selection: DiscoverResult["selection"];
-        if (common.outcome !== "interrupted") {
+        if (!check && common.outcome !== "interrupted") {
           let text: string | undefined;
           try {
             text = readFileSync(path, "utf8");
