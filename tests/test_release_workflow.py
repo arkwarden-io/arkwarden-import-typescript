@@ -70,8 +70,10 @@ def built(release, tmp_path_factory) -> Path:
     """dist/binaries as `binaries` leaves it, and dist/client with stand-ins for what `build` packs."""
     work = tmp_path_factory.mktemp("publish")
     subprocess.run(
-        [sys.executable, str(SCRIPTS / "build_npm.py"), "--version", "v0.1.0", "--archives", str(release)]
-        + ["--out", str(work / "dist" / "binaries" / "npm")],
+        [
+            *(sys.executable, str(SCRIPTS / "build_npm.py"), "--version", "v0.1.0"),
+            *("--archives", str(release), "--out", str(work / "dist" / "binaries" / "npm")),
+        ],
         check=True,
         capture_output=True,
     )

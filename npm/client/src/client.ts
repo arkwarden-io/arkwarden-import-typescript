@@ -1,7 +1,7 @@
 // Copyright 2026 Gabriel Ignat
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { DocumentError, parse, parseVersionInfo, type Documents, type Kind, type VersionInfo } from "@arkwarden/import-types";
 import { buildArgv } from "./argv.js";
@@ -34,6 +34,21 @@ import {
 export const SUPPORTED_CONTRACTS: readonly number[] = [1];
 
 const DEFAULT_OUT = "infrastructure";
+
+/**
+ * What tells whether a command wrote a file: the binary replaces what it writes, so a file it wrote
+ * is another one, or a changed one. Undefined if there is no file.
+ */
+function stamp(path: string): string | undefined {
+  const info = statSync(path, { bigint: true, throwIfNoEntry: false });
+  return info && `${info.ino}:${info.mtimeNs}:${info.size}`;
+}
+
+/** Whether the options ask `import` or `discover` only to check or to say something: it writes no document. */
+function writesNothing(options: object): boolean {
+  const { check, printAccounts } = options as { check?: boolean; printAccounts?: boolean };
+  return check === true || printAccounts === true;
+}
 
 export interface ClientConfig {
   /** The binary to run, instead of the one the installed package or PATH has. */
@@ -196,16 +211,22 @@ export class Client<C extends Cloud = Cloud> {
   #planImport(options: object): Call<ImportResult> {
     const argv = buildArgv(`import ${this.cloud}`, { ...options, format: "json" });
     const out = (options as { out?: string }).out ?? DEFAULT_OUT;
-    // A check writes no report, so one found on disk is not of this run.
-    const check = (options as { check?: boolean }).check === true;
+    const path = resolve(this.#path(out), "_reports", "report.json");
+    // A report already there, of an earlier run or committed to the repository, is not this run's.
+    const before = stamp(path);
+    const silent = writesNothing(options);
     return {
       argv,
       finish: (raw) => {
         const common = this.#common("import", raw, argv);
         let report: ImportResult["report"];
+        if (silent) return { ...common, report };
         if (raw.stdout.trim() !== "") report = document("report", json(raw, argv, "import"), raw, argv);
-        else if (!check && common.outcome !== "interrupted") {
-          const path = resolve(this.#path(out), "_reports", "report.json");
+        else if (common.outcome !== "interrupted") {
+          const now = stamp(path);
+          if (now === undefined || now === before) {
+            throw new InvalidOutput(`no report on stdout and none written by this run at ${path}`, output(raw, argv));
+          }
           try {
             report = document("report", readFileSync(path, "utf8"), raw, argv);
           } catch (err) {
@@ -221,15 +242,17 @@ export class Client<C extends Cloud = Cloud> {
   #planDiscover(options: object): Call<DiscoverResult> {
     const argv = buildArgv(`discover ${this.cloud}`, { pick: false, ...options, format: "json" });
     const selectionName = (options as { selection?: string }).selection ?? "selection.yaml";
-    const check = (options as { check?: boolean }).check === true; // writes no selection file
+    const path = this.#path(selectionName);
+    // As in #planImport: a selection already there is not this run's.
+    const before = stamp(path);
+    const silent = writesNothing(options);
     return {
       argv,
       finish: (raw) => {
         const common = this.#common("discover", raw, argv);
-        const summary = raw.stdout.trim() === "" ? undefined : (json(raw, argv, "discover") as Record<string, unknown>);
-        const path = this.#path(selectionName);
+        const summary = silent || raw.stdout.trim() === "" ? undefined : (json(raw, argv, "discover") as Record<string, unknown>);
         let selection: DiscoverResult["selection"];
-        if (!check && common.outcome !== "interrupted") {
+        if (!silent && common.outcome !== "interrupted" && stamp(path) !== before) {
           let text: string | undefined;
           try {
             text = readFileSync(path, "utf8");
