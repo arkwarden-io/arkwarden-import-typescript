@@ -12,7 +12,7 @@ name: release
 # With dry_run (the default) it does everything but publish: the packages are built, checked
 # (npm publish --dry-run) and installed and run on Linux (glibc and musl) and Windows (macOS
 # runners are left out, too slow to start a job), and
-# are kept as the `packages` artifact.
+# are kept as the `packages-binaries` and `packages-client` artifacts.
 #
 # Published with `npm publish --provenance` from the environment `npm`, under the @arkwarden scope
 # (the scope must exist on npm, with this repository as the trusted publisher of each package:
@@ -53,6 +53,7 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      archives_sha256: ${{ steps.archives.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,6 +79,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.version }}
         run: python scripts/fetch_release.py --version "$TAG" --out work/archives
+      - name: Digest of the verified archives
+        id: archives
+        run: echo "sha256=$(cd work/archives && sha256sum -- * | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: archives
@@ -86,13 +90,13 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  # Build every package. This job holds no publish capability (no id-token, no environment, no
-  # token): whatever runs here, the dependency tree included, can only hand over files, which the
-  # jobs that publish check against the checksums computed here.
-  build:
+  # The packages that carry the binary. No dependency is installed or run in this job (the standard
+  # library of Python, and npm pack without scripts), so nothing but this repository's scripts is
+  # between the verified archives and the checksums of these packages.
+  binaries:
     needs: fetch
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     permissions:
       contents: read
     outputs:
@@ -113,19 +117,15 @@ jobs:
         with:
           name: archives
           path: work/archives
-      - run: npm ci --ignore-scripts
-      - name: Put the release's version in every package
-        run: python scripts/set_version.py "$TAG"
-      - name: Test, with this version
+      - name: Check the archives are the ones that were verified
+        env:
+          EXPECTED_SHA256: ${{ needs.fetch.outputs.archives_sha256 }}
         run: |
-          python scripts/generate.py --check
-          npm test
+          set -euo pipefail
+          have="$(cd work/archives && sha256sum -- * | sha256sum | cut -d' ' -f1)"
+          [ "$have" = "$EXPECTED_SHA256" ] || { echo "::error::the archives are not the ones that were verified"; exit 1; }
       - name: Binary npm packages, from the release archives
         run: python scripts/build_npm.py --version "$TAG" --archives work/archives --out dist/npm
-      - name: Types and client
-        run: npm pack --workspace @arkwarden/import-types --workspace @arkwarden/import --ignore-scripts --pack-destination dist/npm
-      - name: List the packages
-        run: ls dist/npm
       - name: Checksums
         id: sums
         run: |
@@ -133,7 +133,54 @@ jobs:
           echo "sums_sha256=$(sha256sum dist/SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages
+          name: packages-binaries
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  # The types and the client, which are compiled with the development dependencies. No job that
+  # publishes anything trusts this one with more than these two files. This job holds no publish
+  # capability (no id-token, no environment, no token).
+  build:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      sums_sha256: ${{ steps.sums.outputs.sums_sha256 }}
+    env:
+      TAG: ${{ needs.fetch.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Put the release's version in every package
+        run: python scripts/set_version.py "$TAG"
+      - name: Test, with this version
+        run: |
+          python scripts/generate.py --check
+          npm test
+      - name: Types and client
+        run: |
+          mkdir -p dist/npm
+          npm pack --workspace @arkwarden/import-types --workspace @arkwarden/import --ignore-scripts --pack-destination dist/npm
+      - name: Checksums
+        id: sums
+        run: |
+          (cd dist && sha256sum -- npm/* > SHA256SUMS)
+          echo "sums_sha256=$(sha256sum dist/SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-client
           path: dist
           if-no-files-found: error
           retention-days: 7
@@ -142,7 +189,7 @@ jobs:
   # Install the packages and run the binary, on the systems it is published for. The packages come
   # from the artifact, not from an index; only their dependencies (pydantic ...) do.
   smoke:
-    needs: [fetch, build]
+    needs: [fetch, binaries, build]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -163,7 +210,11 @@ jobs:
           node-version: 24
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: packages
+          name: packages-binaries
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-client
           path: dist
       - name: npm, for each cloud
         shell: bash
@@ -174,7 +225,7 @@ jobs:
 
   # The same on musl: the one Linux binary runs on glibc and on musl, because it is static.
   smoke-musl:
-    needs: [fetch, build]
+    needs: [fetch, binaries, build]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -188,7 +239,11 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: packages
+          name: packages-binaries
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-client
           path: dist
       - run: |
           for cloud in aws azure google; do
@@ -197,7 +252,7 @@ jobs:
 
   # What can be checked without publishing: the manifests npm would publish.
   dry-run:
-    needs: [build, smoke, smoke-musl]
+    needs: [fetch, binaries, build, smoke, smoke-musl]
     if: inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -209,27 +264,70 @@ jobs:
           node-version: 24
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: packages
-          path: dist
+          name: packages-binaries
+          path: dist/binaries
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-client
+          path: dist/client
       - name: Verify the packages are the ones that were built
         env:
-          EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
+          VERSION_TAG: ${{ needs.fetch.outputs.version }}
+          BINARIES_SUMS_SHA256: ${{ needs.binaries.outputs.sums_sha256 }}
+          CLIENT_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
         run: |
           set -euo pipefail
-          cd dist
-          echo "${EXPECTED_SUMS_SHA256}  SHA256SUMS" | sha256sum --check --strict
-          sha256sum --check --strict SHA256SUMS
+          version="${VERSION_TAG#v}"
+          list="$PWD/publish.list"
+          : > "$list"
+          # check DIR DIGEST NAME...: DIR/npm holds the tarballs of exactly these packages, as the job
+          # that made them left them, and each tarball says it is the package its file name says.
+          check() (
+            dir="$PWD/$1" digest="$2"
+            shift 2
+            files=()
+            for name in "$@"; do
+              file="${name#@}"
+              files+=("npm/${file/\//-}-${version}.tgz")
+            done
+            cd "$dir"
+            echo "${digest}  SHA256SUMS" | sha256sum --check --strict
+            sha256sum --check --strict SHA256SUMS
+            diff <(printf '%s\n' "${files[@]}" | sort) <(sed 's/^[0-9a-f]*  //' SHA256SUMS | sort)
+            diff <(printf '%s\n' "${files[@]}" | sort) <(find npm -mindepth 1 | sort)
+            # read the manifests as npm publish will, not as tar would
+            found="$(npm pack "${files[@]/#/./}" --dry-run --json --ignore-scripts |
+              node -p 'Object.values(JSON.parse(require("fs").readFileSync(0, "utf8"))).map((m) => `${m.name}@${m.version}`).join("\n")')"
+            diff <(printf '%s\n' "${@/%/@$version}") <(printf '%s\n' "$found")
+            i=0
+            for name in "$@"; do
+              echo "${name} ${dir}/${files[$i]}" >> "$list"
+              i=$((i + 1))
+            done
+          )
+          # in the order they are published: the platform packages, the packages that list them,
+          # the types, the client
+          binaries=()
+          for cloud in aws azure google; do
+            for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64 win32-x64 win32-arm64; do
+              binaries+=("@arkwarden/import-${cloud}-${platform}")
+            done
+          done
+          binaries+=(@arkwarden/import-aws @arkwarden/import-azure @arkwarden/import-google)
+          check dist/binaries "$BINARIES_SUMS_SHA256" "${binaries[@]}"
+          check dist/client "$CLIENT_SUMS_SHA256" @arkwarden/import-types @arkwarden/import
       - name: npm publish --dry-run, for each package
         run: |
           set -euo pipefail
-          for tarball in dist/npm/*.tgz; do
-            npm publish "$tarball" --dry-run --access public --ignore-scripts --tag dry-run
-          done
+          while read -r _ tarball; do
+            npm publish "$tarball" --dry-run --access public --ignore-scripts --tag dry-run < /dev/null
+          done < publish.list
 
   # Everything below holds the publish capability, so it runs nothing from the repository or its
-  # dependencies: it checks the files against the checksums `build` made, and uploads them.
+  # dependencies: it checks the files against the checksums the two jobs that made them computed,
+  # takes only the packages expected from each, and uploads them.
   publish-npm:
-    needs: [fetch, build, smoke, smoke-musl]
+    needs: [fetch, binaries, build, smoke, smoke-musl]
     if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -253,16 +351,58 @@ jobs:
           fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: packages
-          path: dist
+          name: packages-binaries
+          path: dist/binaries
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-client
+          path: dist/client
       - name: Verify the packages are the ones that were built
         env:
-          EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
+          VERSION_TAG: ${{ needs.fetch.outputs.version }}
+          BINARIES_SUMS_SHA256: ${{ needs.binaries.outputs.sums_sha256 }}
+          CLIENT_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
         run: |
           set -euo pipefail
-          cd dist
-          echo "${EXPECTED_SUMS_SHA256}  SHA256SUMS" | sha256sum --check --strict
-          sha256sum --check --strict SHA256SUMS
+          version="${VERSION_TAG#v}"
+          list="$PWD/publish.list"
+          : > "$list"
+          # check DIR DIGEST NAME...: DIR/npm holds the tarballs of exactly these packages, as the job
+          # that made them left them, and each tarball says it is the package its file name says.
+          check() (
+            dir="$PWD/$1" digest="$2"
+            shift 2
+            files=()
+            for name in "$@"; do
+              file="${name#@}"
+              files+=("npm/${file/\//-}-${version}.tgz")
+            done
+            cd "$dir"
+            echo "${digest}  SHA256SUMS" | sha256sum --check --strict
+            sha256sum --check --strict SHA256SUMS
+            diff <(printf '%s\n' "${files[@]}" | sort) <(sed 's/^[0-9a-f]*  //' SHA256SUMS | sort)
+            diff <(printf '%s\n' "${files[@]}" | sort) <(find npm -mindepth 1 | sort)
+            # read the manifests as npm publish will, not as tar would
+            found="$(npm pack "${files[@]/#/./}" --dry-run --json --ignore-scripts |
+              node -p 'Object.values(JSON.parse(require("fs").readFileSync(0, "utf8"))).map((m) => `${m.name}@${m.version}`).join("\n")')"
+            diff <(printf '%s\n' "${@/%/@$version}") <(printf '%s\n' "$found")
+            i=0
+            for name in "$@"; do
+              echo "${name} ${dir}/${files[$i]}" >> "$list"
+              i=$((i + 1))
+            done
+          )
+          # in the order they are published: the platform packages, the packages that list them,
+          # the types, the client
+          binaries=()
+          for cloud in aws azure google; do
+            for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64 win32-x64 win32-arm64; do
+              binaries+=("@arkwarden/import-${cloud}-${platform}")
+            done
+          done
+          binaries+=(@arkwarden/import-aws @arkwarden/import-azure @arkwarden/import-google)
+          check dist/binaries "$BINARIES_SUMS_SHA256" "${binaries[@]}"
+          check dist/client "$CLIENT_SUMS_SHA256" @arkwarden/import-types @arkwarden/import
       # The platform packages first, then the packages that list them, then the types, then the client.
       # A release candidate goes to the `next` tag and never becomes `latest`.
       - name: Publish, with provenance
@@ -273,18 +413,12 @@ jobs:
           dist_tag=latest
           case "$VERSION_TAG" in *-*) dist_tag=next ;; esac
           publish() {
-            local tarball="$1" name ver
-            name="$(tar -xzOf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
-            ver="$(tar -xzOf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+            local name="$1" tarball="$2" ver="${VERSION_TAG#v}"
             if [ "$(npm view "${name}@${ver}" version 2>/dev/null || true)" = "$ver" ]; then
               echo "already published: ${name}@${ver}"
               return
             fi
             npm publish "$tarball" --provenance --access public --ignore-scripts --tag "$dist_tag"
           }
-          cd dist/npm
-          # npm names the tarball of @arkwarden/import-aws arkwarden-import-aws-<version>.tgz
-          for t in arkwarden-import-*-linux-* arkwarden-import-*-darwin-* arkwarden-import-*-win32-*; do publish "$t"; done
-          for t in arkwarden-import-aws-[0-9]* arkwarden-import-azure-[0-9]* arkwarden-import-google-[0-9]*; do publish "$t"; done
-          publish arkwarden-import-types-*.tgz
-          publish arkwarden-import-[0-9]*.tgz
+          # only what was verified above, in its order
+          while read -r name tarball; do publish "$name" "$tarball" < /dev/null; done < publish.list

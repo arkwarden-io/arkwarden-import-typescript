@@ -90,9 +90,26 @@ describe("results and exit codes", posix, () => {
     const stub = new Stub();
     const work = mkdtempSync(join(tmpdir(), "ak-cwd-"));
     mkdirSync(join(work, "infra", "_reports"), { recursive: true });
-    writeFileSync(join(work, "infra", "_reports", "report.json"), document("report/sample.json"));
-    const result = await make(stub, { stdout: "" }, { cwd: work }).import({ out: "infra" });
+    const file = join(work, "infra", "_reports", "report.json");
+    const extra = { STUB_WRITE: join(DOCUMENTS, "report", "sample.json"), STUB_WRITE_TO: file };
+    const result = await make(stub, { stdout: "", extra }, { cwd: work }).import({ out: "infra" });
     assert.ok(result.report);
+  });
+
+  it("never returns a report or selection that this run did not write", async () => {
+    const work = mkdtempSync(join(tmpdir(), "ak-cwd-"));
+    mkdirSync(join(work, "infra", "_reports"), { recursive: true });
+    writeFileSync(join(work, "infra", "_reports", "report.json"), document("report/sample.json"));
+    copyFileSync(join(DOCUMENTS, "selection", "edited.yaml"), join(work, "selection.yaml"));
+    const client = make(new Stub(), { stdout: "" }, { cwd: work });
+    await assert.rejects(client.import({ out: "infra" }), InvalidOutput);
+    assert.throws(() => client.importSync({ out: "infra" }), InvalidOutput);
+    const discovered = await client.discover();
+    assert.equal(discovered.selection, undefined);
+    assert.equal(discovered.selectionPath, undefined);
+    const accounts = make(new Stub(), { stdout: "111122223333\n" }, { cwd: work });
+    assert.equal((await accounts.import({ out: "infra", printAccounts: true })).report, undefined);
+    assert.equal((await accounts.discover({ printAccounts: true })).selection, undefined);
   });
 
   it("tells drift from a rejected edit, and never reads 1 as drift", async () => {
@@ -199,6 +216,22 @@ describe("results and exit codes", posix, () => {
     assert.equal(result.selection?.version, 1);
     assert.equal(result.selectionPath, join(work, "selection.yaml"));
     assert.deepEqual(stub.calls().at(-1), ["discover", "aws", "--pick=false", "--regions=eu-west-2", "--format=json"]);
+  });
+
+  it("returns no report or selection for a check, which writes none, whatever is on disk", async () => {
+    const work = mkdtempSync(join(tmpdir(), "ak-cwd-"));
+    const client = make(new Stub(), { stdout: "" }, { cwd: work });
+    assert.equal((await client.import({ check: true })).report, undefined);
+    mkdirSync(join(work, "infrastructure", "_reports"), { recursive: true });
+    copyFileSync(join(DOCUMENTS, "report", "empty.json"), join(work, "infrastructure", "_reports", "report.json"));
+    copyFileSync(join(DOCUMENTS, "selection", "edited.yaml"), join(work, "selection.yaml"));
+    const result = await client.import({ check: true });
+    assert.equal(result.outcome, "ok");
+    assert.equal(result.report, undefined);
+    assert.equal(client.importSync({ check: true }).report, undefined);
+    const discovered = await client.discover({ check: true });
+    assert.equal(discovered.selection, undefined);
+    assert.equal(discovered.selectionPath, undefined);
   });
 
   it("run and command are the generic way", async () => {
