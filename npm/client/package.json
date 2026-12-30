@@ -4,7 +4,7 @@
   "description": "A typed client for ArkWarden Import: run discover, import, drift, verify and export from Node and get the documents back typed",
   "license": "Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/arkwarden-io/arkwarden-import-typescript.git", "directory": "npm/client" },
-  "homepage": "https://github.com/arkwarden-io/arkwarden-import-typescript#readme",
+  "homepage": "https://arkwarden.io/products/import",
   "bugs": { "url": "https://github.com/arkwarden-io/arkwarden-import-typescript/issues" },
   "author": "Gabriel Ignat",
   "keywords": ["arkwarden", "terraform", "opentofu", "import", "client"],
