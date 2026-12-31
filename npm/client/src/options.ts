@@ -17,6 +17,7 @@ export interface AwsOptions {
   cfnIgnore?: string[];
   cfnStack?: string[];
   check?: boolean;
+  checkPublicAccess?: boolean;
   config?: string;
   defaultEnv?: string;
   engine?: string;
@@ -82,6 +83,7 @@ export interface AzureOptions {
   azapi?: boolean;
   catalogue?: string;
   check?: boolean;
+  checkPublicAccess?: boolean;
   config?: string;
   defaultEnv?: string;
   engine?: string;
@@ -170,6 +172,7 @@ export interface DiscoverAwsOptions {
   cfnIgnore?: string[];
   cfnStack?: string[];
   check?: boolean;
+  checkPublicAccess?: boolean;
   config?: string;
   defaultEnv?: string;
   engine?: string;
@@ -237,6 +240,7 @@ export interface DiscoverAzureOptions {
   azapi?: boolean;
   catalogue?: string;
   check?: boolean;
+  checkPublicAccess?: boolean;
   config?: string;
   defaultEnv?: string;
   engine?: string;
@@ -300,6 +304,7 @@ export interface DiscoverGoogleOptions {
   beta?: boolean;
   catalogue?: string;
   check?: boolean;
+  checkPublicAccess?: boolean;
   config?: string;
   defaultEnv?: string;
   engine?: string;
@@ -444,6 +449,7 @@ export interface GoogleOptions {
   beta?: boolean;
   catalogue?: string;
   check?: boolean;
+  checkPublicAccess?: boolean;
   config?: string;
   defaultEnv?: string;
   engine?: string;
@@ -509,6 +515,7 @@ export interface ImportAwsOptions {
   cfnIgnore?: string[];
   cfnStack?: string[];
   check?: boolean;
+  checkPublicAccess?: boolean;
   config?: string;
   defaultEnv?: string;
   engine?: string;
@@ -574,6 +581,7 @@ export interface ImportAzureOptions {
   azapi?: boolean;
   catalogue?: string;
   check?: boolean;
+  checkPublicAccess?: boolean;
   config?: string;
   defaultEnv?: string;
   engine?: string;
@@ -635,6 +643,7 @@ export interface ImportGoogleOptions {
   beta?: boolean;
   catalogue?: string;
   check?: boolean;
+  checkPublicAccess?: boolean;
   config?: string;
   defaultEnv?: string;
   engine?: string;
@@ -794,6 +803,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     cfnIgnore: ["cfn-ignore", "stringArray"],
     cfnStack: ["cfn-stack", "stringArray"],
     check: ["check", "bool"],
+    checkPublicAccess: ["check-public-access", "bool"],
     config: ["config", "string"],
     defaultEnv: ["default-env", "string"],
     engine: ["engine", "string"],
@@ -857,6 +867,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     azapi: ["azapi", "bool"],
     catalogue: ["catalogue", "string"],
     check: ["check", "bool"],
+    checkPublicAccess: ["check-public-access", "bool"],
     config: ["config", "string"],
     defaultEnv: ["default-env", "string"],
     engine: ["engine", "string"],
@@ -939,6 +950,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     cfnIgnore: ["cfn-ignore", "stringArray"],
     cfnStack: ["cfn-stack", "stringArray"],
     check: ["check", "bool"],
+    checkPublicAccess: ["check-public-access", "bool"],
     config: ["config", "string"],
     defaultEnv: ["default-env", "string"],
     engine: ["engine", "string"],
@@ -1004,6 +1016,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     azapi: ["azapi", "bool"],
     catalogue: ["catalogue", "string"],
     check: ["check", "bool"],
+    checkPublicAccess: ["check-public-access", "bool"],
     config: ["config", "string"],
     defaultEnv: ["default-env", "string"],
     engine: ["engine", "string"],
@@ -1065,6 +1078,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     beta: ["beta", "bool"],
     catalogue: ["catalogue", "string"],
     check: ["check", "bool"],
+    checkPublicAccess: ["check-public-access", "bool"],
     config: ["config", "string"],
     defaultEnv: ["default-env", "string"],
     engine: ["engine", "string"],
@@ -1199,6 +1213,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     beta: ["beta", "bool"],
     catalogue: ["catalogue", "string"],
     check: ["check", "bool"],
+    checkPublicAccess: ["check-public-access", "bool"],
     config: ["config", "string"],
     defaultEnv: ["default-env", "string"],
     engine: ["engine", "string"],
@@ -1262,6 +1277,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     cfnIgnore: ["cfn-ignore", "stringArray"],
     cfnStack: ["cfn-stack", "stringArray"],
     check: ["check", "bool"],
+    checkPublicAccess: ["check-public-access", "bool"],
     config: ["config", "string"],
     defaultEnv: ["default-env", "string"],
     engine: ["engine", "string"],
@@ -1325,6 +1341,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     azapi: ["azapi", "bool"],
     catalogue: ["catalogue", "string"],
     check: ["check", "bool"],
+    checkPublicAccess: ["check-public-access", "bool"],
     config: ["config", "string"],
     defaultEnv: ["default-env", "string"],
     engine: ["engine", "string"],
@@ -1384,6 +1401,7 @@ export const FLAGS: Record<string, Record<string, readonly [string, string]>> = 
     beta: ["beta", "bool"],
     catalogue: ["catalogue", "string"],
     check: ["check", "bool"],
+    checkPublicAccess: ["check-public-access", "bool"],
     config: ["config", "string"],
     defaultEnv: ["default-env", "string"],
     engine: ["engine", "string"],
